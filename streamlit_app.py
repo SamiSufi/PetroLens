@@ -159,7 +159,7 @@ with t1:
     st.download_button('Download intervals CSV',ints.to_csv(index=False),'petrolens_intervals.csv')
 with t2:st.dataframe(d,hide_index=True,use_container_width=True);st.download_button('Download full interpretation CSV',d.to_csv(index=False),'petrolens_interpretation.csv')
 with t3:
-    st.markdown('**Transparent rule-based interpretation (not a trained AI model).** Clean-formation screening using linear gamma-ray shale index, density porosity, Archie saturation and configurable cutoffs. Gas-like crossover is a qualitative flag, not proof of gas. Missing logs and large caliper deviations suppress classification. Oil cannot be distinguished reliably from gas using these logs alone; test, core, pressure and fluid data are needed. Archie is not valid for many conductive shaly formations, and density porosity is biased by gas and uncertain matrix/fluid density. No reservoir productivity or commercial pay is established.')
+    st.markdown('**Transparent rule-based interpretation (not a trained AI model).** Screening using linear gamma-ray shale index, density porosity, selectable Archie or simplified Simandoux saturation and configurable cutoffs. Simandoux requires independently calibrated shale resistivity and effective porosity; the shale correction is only an estimate. Gas-like crossover is a qualitative flag, not proof of gas. Missing logs and large caliper deviations suppress classification. Oil cannot be distinguished reliably from gas using these logs alone; test, core, pressure and fluid data are needed. Archie is not valid for many conductive shaly formations, and density porosity is biased by gas and uncertain matrix/fluid density. No reservoir productivity or commercial pay is established.')
     st.latex(r'V_{sh}=\mathrm{clip}((GR-GR_{clean})/(GR_{shale}-GR_{clean}),0,1)');st.latex(r'\phi_D=(\rho_{ma}-\rho_b)/(\rho_{ma}-\rho_f)');st.latex(r'S_w=(aR_w/(R_t\phi_D^m))^{1/n}')
     st.markdown('Reference: [SLB — Basic Well Log Interpretation](https://www.slb.com/resource-library/oilfield-review/defining-series/defining-log-interpretation). Public LAS data: [Kansas Geological Survey](https://www.kgs.ku.edu/Magellan/Logs/).')
 
@@ -187,11 +187,12 @@ with t4:
             rr=rr.rename(columns={'DEPTH':'depth'})
             rr=rr.apply(pd.to_numeric,errors='coerce').replace([-999.25,-9999,np.inf,-np.inf],np.nan)
             rr=rr.dropna(subset=['depth']).sort_values('depth')
+            rr['depth']=rr.depth.astype(float)
             if rr.empty:raise ValueError('No numeric reference depths.')
             if rr.depth.duplicated().any():raise ValueError('Reference depths must be unique.')
             tol_ref=st.number_input('Maximum depth-match tolerance ('+unit+')',min_value=0.,value=float(np.median(np.diff(d.depth)))/2,format='%.4f')
             if st.checkbox('Reference is independent, same well, datum, units and property definitions',key='confirm_reference'):
-                pred=d.copy();pred['matched_depth']=pred.depth
+                pred=d.copy();pred['depth']=pred.depth.astype(float);pred['matched_depth']=pred.depth
                 pred['PAY_PRED']=np.where(pred.zone.eq('Insufficient / QC')|pred.REVIEW_FLAG,np.nan,pred.pay.astype(float))
                 pred['GAS_PRED']=np.where(pred.zone.eq('Insufficient / QC')|pred.REVIEW_FLAG|pred.GAP.isna(),np.nan,pred.zone.eq('Gas-like indication').astype(float))
                 cols=['depth','matched_depth','PHI','PHIE_EST','VSH','SW','SW_ARCHIE','SW_SIMANDOUX','PAY_PRED','GAS_PRED','REVIEW_FLAG']
@@ -201,13 +202,13 @@ with t4:
                 reg=[]
                 for p,r in [('PHI','PHI_REF'),('PHIE_EST','PHIE_REF'),('VSH','VSH_REF'),('SW','SW_REF'),('SW_ARCHIE','SW_REF'),('SW_SIMANDOUX','SW_REF')]:
                     if r in aligned:
-                        row=reference_metrics(aligned[p],aligned[r]);reg.append(dict(Property=p,**row))
+                        row=reference_metrics(aligned[p].where(aligned.REVIEW_FLAG.eq(False)),aligned[r]);reg.append(dict(Property=p,**row))
                 if reg:st.dataframe(pd.DataFrame(reg),hide_index=True,use_container_width=True)
                 binary=[]
                 for p,r in [('PAY_PRED','PAY_REF'),('GAS_PRED','GAS_REF')]:
                     if r in aligned:
                         row=classification_metrics(aligned[p],aligned[r]);label_count=int(aligned[r].isin([0,1]).sum());binary.append(dict(Target=p,Reference_labels=label_count,Coverage=row['N']/label_count if label_count else np.nan,**row))
                 if binary:st.dataframe(pd.DataFrame(binary),hide_index=True,use_container_width=True)
-                st.caption('MAE/RMSE/bias in percentage points. Classification rates are fractions, conditional on non-abstaining predictions; coverage includes unmatched and abstained reference labels in the denominator. Samples are not independent wells. For generalization, hold out entire wells and freeze parameters before validation.')
+                st.caption('MAE/RMSE/bias in percentage points, excluding review-flagged samples. Classification rates are fractions, conditional on non-abstaining predictions; coverage includes unmatched and abstained reference labels in the denominator. Samples are not independent wells. For generalization, hold out entire wells and freeze parameters before validation.')
                 st.download_button('Export aligned benchmark CSV',aligned.to_csv(index=False),'petrolens_reference_comparison.csv')
         except Exception as exc:st.error('Reference comparison failed: '+str(exc))
