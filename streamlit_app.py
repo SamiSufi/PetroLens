@@ -34,16 +34,24 @@ h1,h2,h3{letter-spacing:-.025em}
 .pl-hero h1{font-size:clamp(1.75rem,3vw,2.5rem);margin:6px 0;color:var(--pl-text);line-height:1.15}
 .pl-hero p{color:var(--pl-muted);max-width:800px;font-size:15px;line-height:1.5;margin:6px 0}
 @media(max-width:640px){.pl-hero{padding:17px 18px}}
-</style><div class="pl-hero"><div class="pl-kicker">PETROLENS / INTERPRETATION STUDIO · V0.7</div><h1>See what the well logs reveal.</h1><p>Explore reservoir intervals, investigate possible hydrocarbons and follow the evidence from raw measurements to a transparent petrophysical interpretation.</p></div>''',unsafe_allow_html=True)
+</style><div class="pl-hero"><div class="pl-kicker">PETROLENS / INTERPRETATION STUDIO · V0.8</div><h1>See what the well logs reveal.</h1><p>Explore reservoir intervals, investigate possible hydrocarbons and follow the evidence from raw measurements to a transparent petrophysical interpretation.</p></div>''',unsafe_allow_html=True)
 with st.sidebar:
     st.header('Project settings')
     upload=st.file_uploader('Upload well-log data',type=['las','csv','xlsx'])
     st.caption('LAS, CSV or Excel (.xlsx). Upload only data you are authorized to share with this hosted application.')
     st.download_button('Download sample CSV template',demo().rename(columns={'depth':'DEPT'}).head(481).to_csv(index=False),'petrolens_sample_synthetic.csv','text/csv',help='Synthetic example: DEPT in m, GR in API, RT in ohm-m, RHOB in g/cm³, NPHI as fraction, CALI in inches.')
     st.caption('No upload? Explore a clearly labelled synthetic training well.')
-    rw=st.number_input('Formation water resistivity Rw (Ω·m)',.001,10.,.08,format='%.3f');a=st.number_input('Archie a',.1,5.,1.);m=st.number_input('Cementation exponent m',.5,5.,2.);n=st.number_input('Saturation exponent n',.5,5.,2.)
-    clean=st.number_input('Clean GR baseline (API)',0.,300.,25.);shale=st.number_input('Shale GR baseline (API)',1.,400.,120.)
-    matrix=st.selectbox('Density matrix (g/cm³)',[2.65,2.71,2.87],format_func=lambda x:{2.65:'Sandstone · 2.65',2.71:'Limestone · 2.71',2.87:'Dolomite · 2.87'}[x]);fluid=st.number_input('Assumed pore fluid density (g/cm³)',.5,1.5,1.)
+    profile=st.selectbox('Petrophysical calibration profile',['Generic / manual','Volve research calibration'],help='Generic assumptions are not field-validated. The Volve option was fitted on F-1 B and evaluated on F-12 and F-1 A. Do not transfer it to other reservoirs without local validation.')
+    volve=profile=='Volve research calibration'
+    if volve:
+        st.warning('Field-specific research preset: fitted Rw is an effective calibration parameter, not a measured formation-water resistivity. Verify geology, units and formation-specific parameters before use.')
+    rw=st.number_input('Formation water resistivity Rw (Ω·m)',.001,10.,.017 if volve else .08,step=.001,format='%.3f',key='rw_'+profile)
+    a=st.number_input('Archie a',.1,5.,1.,key='a_'+profile)
+    m=st.number_input('Cementation exponent m',.5,5.,2.,key='m_'+profile)
+    n=st.number_input('Saturation exponent n',.5,5.,2.,key='n_'+profile)
+    clean=st.number_input('Clean GR baseline (API)',0.,300.,12. if volve else 25.,key='clean_'+profile)
+    shale=st.number_input('Shale GR baseline (API)',1.,400.,134. if volve else 120.,key='shale_'+profile)
+    matrix=st.selectbox('Density matrix (g/cm³)',[2.65,2.71,2.87],format_func=lambda x:{2.65:'Sandstone · 2.65',2.71:'Limestone · 2.71',2.87:'Dolomite · 2.87'}[x],key='matrix_'+profile);fluid=st.number_input('Assumed pore fluid density (g/cm³)',.5,1.5,1.,key='fluid_'+profile)
     phi=st.slider('Minimum porosity',.01,.5,.12);vsh=st.slider('Maximum shale fraction',.05,.8,.35);sw=st.slider('Maximum water saturation',.05,.95,.55);gap=st.slider('Gas-like crossover threshold',.01,.3,.07);bit=st.number_input('Bit size (in)',1.,30.,8.5);tol=st.number_input('Caliper tolerance (in)',.1,10.,1.)
     with st.expander('Advanced saturation & sensitivity'):
         method=st.selectbox('Saturation model',['Archie','Simandoux'],help='Archie for clean formations; simplified Simandoux for conductive shaly sands with calibrated effective porosity and shale resistivity.')
@@ -165,7 +173,17 @@ with t3:
 
 with t4:
     st.subheader('Model assurance')
-    st.warning('Field accuracy is not established. The model remains a screening tool. Parameter sensitivity is not a calibrated confidence interval.')
+    st.warning('General field accuracy is not established. The Volve benchmark measures agreement with operator-interpreted curves, not independent laboratory truth. The model remains a screening tool. Parameter sensitivity is not a calibrated confidence interval.')
+    st.subheader('Volve benchmark · fixed calibration, held-out wells')
+    st.caption('Calibration fitted only to F-1 B: GR clean/shale 12/134 API; effective fitted Rw 0.017 Ω·m; Archie a=1, m=n=2; matrix/fluid density 2.65/1.0 g/cm³. Evaluation uses equivalent equation implementation and valid reference/prediction pairs without excluding QC flags. These historical results are not recomputed for the active upload.')
+    bench=pd.DataFrame([
+        ['F-1 B','Calibration',2532,5.252,1.873,2015,7.709,1.826,.9852],
+        ['F-12','Held-out well',2647,9.162,7.063,2594,10.265,3.832,.9818],
+        ['F-1 A','Held-out related well',3165,8.075,3.362,2180,3.762,1.676,.8884],
+    ],columns=['Well','Role','Vsh pairs','Vsh MAE before (pp)','Vsh MAE after (pp)','Sw pairs','Sw MAE before (pp)','Sw MAE after (pp)','Sw R² after'])
+    st.dataframe(bench,hide_index=True,use_container_width=True)
+    st.caption('8,500 depth-matched rows across three wellbores; valid pair counts differ by property. Porosity was not recalibrated. No oil/gas classification accuracy was established. F-1 A is a related wellbore, so F-12 is the stronger independent-well check.')
+    st.markdown('[Benchmark method, source files and limitations](https://github.com/SamiSufi/PetroLens/blob/main/BENCHMARK.md)')
     st.caption('Selected model: '+method+' | Porosity track remains density-derived; Simandoux uses estimated effective porosity (density porosity minus shale-associated porosity).')
     c1,c2,c3=st.columns(3)
     c1.metric('Cutoff-sensitive samples',int((d.reservoir & d.SW_CUTOFF_SENSITIVE).sum()))
@@ -176,7 +194,7 @@ with t4:
     st.latex(r'\frac{1}{R_t}=\frac{\phi_e^m S_w^n}{aR_w}+\frac{V_{sh}S_w}{R_{sh}}')
     st.caption('Simplified Simandoux conductivity form; nonlinear root solved on [0,1]. Parameters must be calibrated for the formation. See AAPG standard interpretation and Kansas Geological Survey PfEFFER documentation.')
     st.subheader('Independent reference comparison')
-    st.markdown('Candidate field benchmark: [Equinor Volve open dataset](https://www.equinor.com/energy/volve-data-sharing). Download compatible raw and independently interpreted curves, respecting the licence. No field data are bundled or benchmarked yet.')
+    st.markdown('Candidate field benchmark: [Equinor Volve open dataset](https://www.equinor.com/energy/volve-data-sharing). Download compatible raw and independently interpreted curves, respecting the licence. The fixed three-well benchmark is documented above. No field data are bundled.')
     st.download_button('Download reference CSV format', 'depth,PHI_REF,PHIE_REF,VSH_REF,SW_REF,PAY_REF,GAS_REF\n', 'petrolens_reference_template.csv','text/csv')
     ref=st.file_uploader('Upload depth-aligned reference CSV',type=['csv'],key='reference')
     st.caption('Required: depth in the active well unit. Optional columns: PHI_REF (total/density-compatible porosity), PHIE_REF (effective porosity), VSH_REF, SW_REF (fraction, same saturation definition), PAY_REF and GAS_REF (independent binary labels, 1/0). Use matching well, datum, units and definitions. Do not use PetroLens predictions as references.')
