@@ -15,10 +15,12 @@ h1,h2,h3{letter-spacing:-.035em}
 .pl-kicker{font:600 11px monospace;letter-spacing:.15em;color:#50d9c4}
 .pl-hero h1{font-size:2.5rem;margin:6px 0;color:#edf5ff;line-height:1.15}
 .pl-hero p{color:#a8bed0;max-width:800px;font-size:15px;line-height:1.5;margin:6px 0}
-</style><div class="pl-hero"><div class="pl-kicker">PETROLENS / INTERPRETATION STUDIO · V0.2</div><h1>See what the well logs reveal.</h1><p>Explore reservoir intervals, investigate possible hydrocarbons and follow the evidence from raw measurements to a transparent petrophysical interpretation.</p></div>''',unsafe_allow_html=True)
+</style><div class="pl-hero"><div class="pl-kicker">PETROLENS / INTERPRETATION STUDIO · V0.3</div><h1>See what the well logs reveal.</h1><p>Explore reservoir intervals, investigate possible hydrocarbons and follow the evidence from raw measurements to a transparent petrophysical interpretation.</p></div>''',unsafe_allow_html=True)
 with st.sidebar:
     st.header('Project settings')
-    upload=st.file_uploader('Upload LAS well log',type=['las','LAS'])
+    upload=st.file_uploader('Upload well-log data',type=['las','csv','xlsx'])
+    st.caption('LAS, CSV or Excel (.xlsx). Upload only data you are authorized to share with this hosted application.')
+    st.download_button('Download sample CSV template',demo().rename(columns={'depth':'DEPT'}).head(481).to_csv(index=False),'petrolens_sample_synthetic.csv','text/csv',help='Synthetic example: DEPT in m, GR in API, RT in ohm-m, RHOB in g/cm³, NPHI as fraction, CALI in inches.')
     st.caption('No upload? Explore a clearly labelled synthetic training well.')
     rw=st.number_input('Formation water resistivity Rw (Ω·m)',.001,10.,.08,format='%.3f');a=st.number_input('Archie a',.1,5.,1.);m=st.number_input('Cementation exponent m',.5,5.,2.);n=st.number_input('Saturation exponent n',.5,5.,2.)
     clean=st.number_input('Clean GR baseline (API)',0.,300.,25.);shale=st.number_input('Shale GR baseline (API)',1.,400.,120.)
@@ -26,22 +28,92 @@ with st.sidebar:
     phi=st.slider('Minimum porosity',.01,.5,.12);vsh=st.slider('Maximum shale fraction',.05,.8,.35);sw=st.slider('Maximum water saturation',.05,.95,.55);gap=st.slider('Gas-like crossover threshold',.01,.3,.07);bit=st.number_input('Bit size (in)',1.,30.,8.5);tol=st.number_input('Caliper tolerance (in)',.1,10.,1.)
 unit='m';source='SYNTHETIC TRAINING WELL • NOT FIELD DATA'; df=demo()
 if upload:
-    import lasio
     try:
-        las=lasio.read(io.StringIO(upload.getvalue().decode('utf-8-sig',errors='replace'))); raw=las.df(); unit=las.curves[0].unit or 'LAS depth unit';source=upload.name
-        df=pd.DataFrame({'depth':raw.index.to_numpy()}); names={str(c).upper():c for c in raw.columns};
-        with st.expander('Curve mapping and units',expanded=True):
-            st.caption('Verify curve identity and units before interpretation. Neutron must be on a compatible matrix scale.')
-            for k, aliases in ALIASES.items():
-                opts=['Not available']+list(raw.columns); found=next((names[x] for x in aliases if x in names),'Not available');sel=st.selectbox(k,opts,index=opts.index(found));
-                if sel!='Not available':
-                    arr=pd.to_numeric(raw[sel],errors='coerce').to_numpy(); u=next((c.unit for c in las.curves if c.mnemonic==sel),'');st.caption(f'{sel}: {u or "unknown unit"}')
-                    if k=='NPHI' and st.checkbox('Neutron in percent (divide by 100)',value=u.upper() in ['%','PERC','PU','PCT']):arr=arr/100
-                    if k=='RHOB' and st.checkbox('Density in kg/m³ (divide by 1000)',value='KG' in u.upper()):arr=arr/1000
-                    if k=='CALI' and st.checkbox('Caliper in mm (divide by 25.4)',value=u.upper()=='MM'):arr=arr/25.4
-                    df[k]=arr
-            st.caption('GR: API • RT: Ω·m • RHOB: g/cm³ • NPHI: fraction • CALI: inches. Other units must be converted before upload.')
-    except Exception as e:st.error(f'LAS read failed: {e}');st.stop()
+        ext=upload.name.rsplit('.',1)[-1].lower()
+        source=upload.name
+        units={}
+        if ext=='las':
+            import lasio
+            las=lasio.read(io.StringIO(upload.getvalue().decode('utf-8-sig',errors='replace')))
+            raw=las.df().reset_index(drop=True)
+            raw.insert(0,'__LAS_DEPTH__',las.df().index.to_numpy())
+            units={c.mnemonic:c.unit for c in las.curves}
+            unit=las.curves[0].unit or 'unknown'
+        elif ext=='csv':
+            raw=pd.read_csv(io.BytesIO(upload.getvalue()),sep=None,engine='python',encoding='utf-8-sig')
+        else:
+            book=pd.ExcelFile(io.BytesIO(upload.getvalue()),engine='openpyxl')
+            sheet=st.sidebar.selectbox('Excel worksheet',book.sheet_names)
+            raw=pd.read_excel(book,sheet_name=sheet)
+        raw.columns=[str(c).strip() for c in raw.columns]
+        if not raw.columns.is_unique:
+            st.error('Column names must be unique. Rename duplicate columns in your file.');st.stop()
+        if raw.empty:
+            st.error('The selected file or sheet has no data.');st.stop()
+        def normalize(v):
+            return ''.join(c for c in str(v).upper() if c.isalnum())
+        names={normalize(c):c for c in raw.columns}
+        def guess(aliases):
+            return next((names[normalize(a)] for a in aliases if normalize(a) in names),None)
+        with st.expander('Data setup · curve mapping and units',expanded=True):
+            st.caption('Verify the column mapping and units. First row of CSV/Excel should contain column names; use one row per measured depth.')
+            if ext=='las':
+                depth_col='__LAS_DEPTH__'
+                if unit.lower() not in ('m','ft','f','feet','meter','metre','meters','metres'):
+                    unit=st.selectbox('Confirm measured depth unit',['m','ft'],index=None)
+                else:
+                    unit='ft' if unit.lower() in ('ft','f','feet') else 'm'
+                    st.caption('LAS measured depth unit: '+unit)
+            else:
+                opts=[None]+list(raw.columns)
+                found=guess(['DEPT','DEPTH','MD','MEASURED DEPTH','DEPTH M','DEPTH FT','MD M','MD FT'])
+                depth_col=st.selectbox('Measured depth column (required)',opts,index=opts.index(found),format_func=lambda v:v if v is not None else 'Select column')
+                unit=st.selectbox('Confirm measured depth unit',['m','ft'],index=None)
+            if depth_col is None or unit is None:
+                st.info('Choose the measured depth column and confirm the depth unit to continue.');st.stop()
+            null=st.number_input('Additional missing-data marker',value=-999.25,format='%.3f')
+            def numeric(col):
+                return pd.to_numeric(raw[col],errors='coerce').replace([null,-999.25,-9999,np.inf,-np.inf],np.nan)
+            df=pd.DataFrame({'depth':numeric(depth_col)})
+            extra={'GR':['GAMMA RAY','GR API','GAMMA RAY API'],'RT':['DEEP RESISTIVITY','RT OHMM','RESISTIVITY'],'RHOB':['BULK DENSITY','DENSITY','RHOB GCC','RHOB GCM3'],'NPHI':['NEUTRON POROSITY','NPHI PERCENT','NPHI FRACTION'],'CALI':['CALIPER','CALI IN','CALI MM']}
+            required={'GR','RT','RHOB'}
+            mapped={}
+            for k,aliases in ALIASES.items():
+                opts=[None]+[c for c in raw.columns if c!=depth_col]
+                found=guess(aliases+extra.get(k,[]))
+                if found not in opts:found=None
+                sel=st.selectbox(k+(' · required' if k in required else ' · optional'),opts,index=opts.index(found),format_func=lambda v:v if v is not None else 'Not available',key='mapping_'+k)
+                if sel is None:continue
+                mapped[k]=sel
+                arr=numeric(sel)
+                u=units.get(sel,'') or ''
+                if u:st.caption('Recorded unit: '+u)
+                if k=='NPHI':
+                    form=st.radio('Neutron porosity units',['Fraction (v/v)','Percent / porosity units'],index=int(u.upper() in ['%','PERC','PU','PCT'] or 'PERCENT' in sel.upper()),horizontal=True)
+                    if form.startswith('Percent'):arr=arr/100
+                if k=='RHOB':
+                    form=st.radio('Bulk density units',['g/cm³','kg/m³'],index=int('KG' in u.upper() or 'KG' in sel.upper()),horizontal=True)
+                    if form=='kg/m³':arr=arr/1000
+                if k=='CALI':
+                    form=st.radio('Caliper units',['in','mm'],index=int(u.upper()=='MM' or 'MM' in sel.upper()),horizontal=True)
+                    if form=='mm':arr=arr/25.4
+                df[k]=arr
+            if not required.issubset(mapped):
+                st.warning('Map the required curves: '+', '.join(sorted(required-set(mapped))));st.stop()
+            if len(set(mapped.values()))!=len(mapped):
+                st.warning('Assign a different source column to each log curve.');st.stop()
+            st.caption('GR must be in API and deep resistivity in Ω·m. Confirm neutron and density are on compatible lithology scales. Convert any other units before upload.')
+            if not st.checkbox('I have verified curve identities and units',value=False):
+                st.info('Confirm mapping and units to run the interpretation.');st.stop()
+            st.dataframe(df.head(8),hide_index=True,use_container_width=True)
+            st.caption('Input preview after numeric conversion; missing markers are excluded. No synthetic values are added to uploaded data.')
+            absent=[k for k in required if not df[k].notna().any()]
+            if absent:
+                st.error('No usable values in: '+', '.join(sorted(absent)));st.stop()
+            if 'NPHI' not in mapped:st.warning('No neutron curve: gas-like crossover detection is unavailable.')
+            if 'CALI' not in mapped:st.warning('No caliper curve: borehole quality cannot be checked.')
+    except Exception as e:
+        st.error(f'Could not read well data: {e}');st.stop()
 df=df[np.isfinite(df.depth)]
 if len(df)<2:st.error('At least two depth samples are required.');st.stop()
 try:d=interpret(df,rw,a,m,n,clean,shale,matrix,fluid,phi,vsh,sw,gap,bit,tol)
