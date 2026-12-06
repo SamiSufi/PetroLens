@@ -8,14 +8,18 @@ from engine import ALIASES,demo,interpret,intervals
 st.set_page_config(page_title='PetroLens | Subsurface Intelligence',layout='wide',page_icon='◈')
 st.markdown('''<style>
 .block-container{max-width:1600px;padding-top:2.1rem;padding-bottom:2rem}
-[data-testid=stMetric]{border:1px solid #293d52;border-radius:10px;padding:15px;background:#101e2e}
-[data-testid=stMetricLabel]{color:#9fb2c7}
-h1,h2,h3{letter-spacing:-.035em}
-.pl-hero{border-bottom:1px solid #293d52;padding:3px 0 20px;margin-bottom:10px}
-.pl-kicker{font:600 11px monospace;letter-spacing:.15em;color:#50d9c4}
+[data-testid=stMetric]{border:1px solid #415264;border-radius:10px;padding:15px;background:#202e3d}
+[data-testid=stMetricLabel]{color:#c5d2df}
+h1,h2,h3{letter-spacing:-.025em}
+[data-testid=stMetricValue]{color:#f4f7fa;font-weight:650}
+[data-testid=stSidebar] [data-testid=stCaptionContainer], [data-testid=stCaptionContainer]{color:#c5d2df}
+[data-testid=stSidebar] label{color:#f4f7fa}
+[data-testid=stSidebar] [data-testid=stNumberInput] input{font-variant-numeric:tabular-nums}
+.pl-hero{border-bottom:1px solid #415264;padding:3px 0 20px;margin-bottom:10px}
+.pl-kicker{font:600 11px monospace;letter-spacing:.15em;color:#63e4ce}
 .pl-hero h1{font-size:2.5rem;margin:6px 0;color:#edf5ff;line-height:1.15}
-.pl-hero p{color:#a8bed0;max-width:800px;font-size:15px;line-height:1.5;margin:6px 0}
-</style><div class="pl-hero"><div class="pl-kicker">PETROLENS / INTERPRETATION STUDIO · V0.3</div><h1>See what the well logs reveal.</h1><p>Explore reservoir intervals, investigate possible hydrocarbons and follow the evidence from raw measurements to a transparent petrophysical interpretation.</p></div>''',unsafe_allow_html=True)
+.pl-hero p{color:#c5d2df;max-width:800px;font-size:15px;line-height:1.5;margin:6px 0}
+</style><div class="pl-hero"><div class="pl-kicker">PETROLENS / INTERPRETATION STUDIO · V0.4</div><h1>See what the well logs reveal.</h1><p>Explore reservoir intervals, investigate possible hydrocarbons and follow the evidence from raw measurements to a transparent petrophysical interpretation.</p></div>''',unsafe_allow_html=True)
 with st.sidebar:
     st.header('Project settings')
     upload=st.file_uploader('Upload well-log data',type=['las','csv','xlsx'])
