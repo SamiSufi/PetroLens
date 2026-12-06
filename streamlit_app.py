@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
-from engine import ALIASES,demo,interpret,intervals
+from engine import ALIASES,demo,interpret,intervals,reference_metrics,classification_metrics
 st.set_page_config(page_title='PetroLens | Subsurface Intelligence',layout='wide',page_icon='◈')
 st.markdown('''<style>
 :root{--pl-base:#f7f8fa;--pl-panel:#ffffff;--pl-card:#ffffff;--pl-border:#d2dbe3;--pl-text:#20303b;--pl-muted:#526372;--pl-accent:#087b72}
@@ -34,7 +34,7 @@ h1,h2,h3{letter-spacing:-.025em}
 .pl-hero h1{font-size:clamp(1.75rem,3vw,2.5rem);margin:6px 0;color:var(--pl-text);line-height:1.15}
 .pl-hero p{color:var(--pl-muted);max-width:800px;font-size:15px;line-height:1.5;margin:6px 0}
 @media(max-width:640px){.pl-hero{padding:17px 18px}}
-</style><div class="pl-hero"><div class="pl-kicker">PETROLENS / INTERPRETATION STUDIO · V0.6</div><h1>See what the well logs reveal.</h1><p>Explore reservoir intervals, investigate possible hydrocarbons and follow the evidence from raw measurements to a transparent petrophysical interpretation.</p></div>''',unsafe_allow_html=True)
+</style><div class="pl-hero"><div class="pl-kicker">PETROLENS / INTERPRETATION STUDIO · V0.7</div><h1>See what the well logs reveal.</h1><p>Explore reservoir intervals, investigate possible hydrocarbons and follow the evidence from raw measurements to a transparent petrophysical interpretation.</p></div>''',unsafe_allow_html=True)
 with st.sidebar:
     st.header('Project settings')
     upload=st.file_uploader('Upload well-log data',type=['las','csv','xlsx'])
@@ -45,6 +45,12 @@ with st.sidebar:
     clean=st.number_input('Clean GR baseline (API)',0.,300.,25.);shale=st.number_input('Shale GR baseline (API)',1.,400.,120.)
     matrix=st.selectbox('Density matrix (g/cm³)',[2.65,2.71,2.87],format_func=lambda x:{2.65:'Sandstone · 2.65',2.71:'Limestone · 2.71',2.87:'Dolomite · 2.87'}[x]);fluid=st.number_input('Assumed pore fluid density (g/cm³)',.5,1.5,1.)
     phi=st.slider('Minimum porosity',.01,.5,.12);vsh=st.slider('Maximum shale fraction',.05,.8,.35);sw=st.slider('Maximum water saturation',.05,.95,.55);gap=st.slider('Gas-like crossover threshold',.01,.3,.07);bit=st.number_input('Bit size (in)',1.,30.,8.5);tol=st.number_input('Caliper tolerance (in)',.1,10.,1.)
+    with st.expander('Advanced saturation & sensitivity'):
+        method=st.selectbox('Saturation model',['Archie','Simandoux'],help='Archie for clean formations; simplified Simandoux for conductive shaly sands with calibrated effective porosity and shale resistivity.')
+        rsh=st.number_input('Shale resistivity Rsh (Ω·m)',.01,1000.,2.)
+        shale_phi=st.slider('Assumed shale-associated porosity',0.,.5,.12,.01)
+        rw_spread=st.slider('Rw sensitivity ± fraction',0.,.9,.25,.05)
+        phi_spread=st.slider('Porosity sensitivity ± fraction',0.,.1,.02,.01)
 unit='m';source='SYNTHETIC TRAINING WELL • NOT FIELD DATA'; df=demo()
 if upload:
     try:
@@ -135,14 +141,14 @@ if upload:
         st.error(f'Could not read well data: {e}');st.stop()
 df=df[np.isfinite(df.depth)]
 if len(df)<2:st.error('At least two depth samples are required.');st.stop()
-try:d=interpret(df,rw,a,m,n,clean,shale,matrix,fluid,phi,vsh,sw,gap,bit,tol)
+try:d=interpret(df,rw,a,m,n,clean,shale,matrix,fluid,phi,vsh,sw,gap,bit,tol,method=method,rsh=rsh,shale_phi=shale_phi,rw_spread=rw_spread,phi_spread=phi_spread)
 except ValueError as e:st.error(str(e));st.stop()
 if len(d)<2:st.error('At least two unique depth samples are required.');st.stop()
 st.caption(f'ACTIVE WELL  /  {source}  ·  MD {d.depth.min():,.1f}–{d.depth.max():,.1f} {unit}  ·  {len(d):,} samples')
 ints=intervals(d);hc=ints.zone.str.contains('HC|Gas-like');r=st.columns(4);r[0].metric('Hydrocarbon indication',f"{ints.loc[hc,'sampled thickness'].sum():.1f} {unit}");r[1].metric('Gas-like indication',f"{ints.loc[ints.zone=='Gas-like indication','sampled thickness'].sum():.1f} {unit}");r[2].metric('Reservoir samples',f'{d.reservoir.sum():,}');r[3].metric('QC / missing samples',f"{(d.zone=='Insufficient / QC').sum():,}")
-cols=['depth','GR','RT','RHOB','NPHI','VSH','PHI','SW','GAP','zone','BADHOLE']; indices=np.linspace(0,len(d)-1,min(len(d),2500),dtype=int); payload=d[cols].iloc[indices].to_json(orient='records'); html=Path(__file__).with_name('scene.html').read_text(); html=html.replace('__DATA__',payload.replace('<','\\u003c')).replace('__UNIT__',json.dumps(unit).replace('<','\\u003c'));components.html(html,height=860,scrolling=True)
+cols=['depth','GR','RT','RHOB','NPHI','VSH','PHI','SW','GAP','zone','BADHOLE','REVIEW_FLAG','SW_LOW','SW_HIGH','SW_CUTOFF_SENSITIVE','MODEL_DISAGREEMENT','SW_OVER100']; indices=np.linspace(0,len(d)-1,min(len(d),2500),dtype=int); payload=d[cols].iloc[indices].to_json(orient='records'); html=Path(__file__).with_name('scene.html').read_text(); html=html.replace('Sw · Archie','Sw · '+method).replace('Archie water saturation','calculated water saturation').replace('__DATA__',payload.replace('<','\\u003c')).replace('__UNIT__',json.dumps(unit).replace('<','\\u003c'));components.html(html,height=860,scrolling=True)
 st.caption('The moving scan and pore-fluid illustration explain the calculated log response; they do not image actual subsurface fluids. Depth is measured depth; thickness is sampled interval length, not true vertical net pay.')
-t1,t2,t3=st.tabs(['Interpreted intervals','Curve data & exports','Methodology & limitations'])
+t1,t2,t3,t4=st.tabs(['Interpreted intervals','Curve data & exports','Methodology & limitations','Validation & sensitivity'])
 with t1:
     st.subheader('Prospect register')
     prospects=ints.loc[hc].sort_values('sampled thickness',ascending=False)
@@ -156,3 +162,52 @@ with t3:
     st.markdown('**Transparent rule-based interpretation (not a trained AI model).** Clean-formation screening using linear gamma-ray shale index, density porosity, Archie saturation and configurable cutoffs. Gas-like crossover is a qualitative flag, not proof of gas. Missing logs and large caliper deviations suppress classification. Oil cannot be distinguished reliably from gas using these logs alone; test, core, pressure and fluid data are needed. Archie is not valid for many conductive shaly formations, and density porosity is biased by gas and uncertain matrix/fluid density. No reservoir productivity or commercial pay is established.')
     st.latex(r'V_{sh}=\mathrm{clip}((GR-GR_{clean})/(GR_{shale}-GR_{clean}),0,1)');st.latex(r'\phi_D=(\rho_{ma}-\rho_b)/(\rho_{ma}-\rho_f)');st.latex(r'S_w=(aR_w/(R_t\phi_D^m))^{1/n}')
     st.markdown('Reference: [SLB — Basic Well Log Interpretation](https://www.slb.com/resource-library/oilfield-review/defining-series/defining-log-interpretation). Public LAS data: [Kansas Geological Survey](https://www.kgs.ku.edu/Magellan/Logs/).')
+
+with t4:
+    st.subheader('Model assurance')
+    st.warning('Field accuracy is not established. The model remains a screening tool. Parameter sensitivity is not a calibrated confidence interval.')
+    st.caption('Selected model: '+method+' | Porosity track remains density-derived; Simandoux uses estimated effective porosity (density porosity minus shale-associated porosity).')
+    c1,c2,c3=st.columns(3)
+    c1.metric('Cutoff-sensitive samples',int((d.reservoir & d.SW_CUTOFF_SENSITIVE).sum()))
+    c2.metric('Saturation model disagreements',int((d.reservoir & d.MODEL_DISAGREEMENT).sum()))
+    c3.metric('Samples needing review',int(d.REVIEW_FLAG.sum()))
+    st.caption('The sensitivity envelope varies Rw and estimated porosity only. Other uncertainties are not quantified. Over-100% saturation solutions are flagged, not silently treated as reliable.')
+    st.line_chart(d.set_index('depth')[['SW_ARCHIE','SW_SIMANDOUX','SW_LOW','SW_HIGH']])
+    st.latex(r'\frac{1}{R_t}=\frac{\phi_e^m S_w^n}{aR_w}+\frac{V_{sh}S_w}{R_{sh}}')
+    st.caption('Simplified Simandoux conductivity form; nonlinear root solved on [0,1]. Parameters must be calibrated for the formation. See AAPG standard interpretation and Kansas Geological Survey PfEFFER documentation.')
+    st.subheader('Independent reference comparison')
+    st.markdown('Candidate field benchmark: [Equinor Volve open dataset](https://www.equinor.com/energy/volve-data-sharing). Download compatible raw and independently interpreted curves, respecting the licence. No field data are bundled or benchmarked yet.')
+    st.download_button('Download reference CSV format', 'depth,PHI_REF,PHIE_REF,VSH_REF,SW_REF,PAY_REF,GAS_REF\n', 'petrolens_reference_template.csv','text/csv')
+    ref=st.file_uploader('Upload depth-aligned reference CSV',type=['csv'],key='reference')
+    st.caption('Required: depth in the active well unit. Optional columns: PHI_REF (total/density-compatible porosity), PHIE_REF (effective porosity), VSH_REF, SW_REF (fraction, same saturation definition), PAY_REF and GAS_REF (independent binary labels, 1/0). Use matching well, datum, units and definitions. Do not use PetroLens predictions as references.')
+    if ref is not None:
+        try:
+            rr=pd.read_csv(io.BytesIO(ref.getvalue()));rr.columns=[str(k).strip().upper() for k in rr.columns]
+            if 'DEPTH' not in rr or not rr.columns.is_unique:raise ValueError('Required unique column DEPTH is missing or duplicate headers exist.')
+            rr=rr.rename(columns={'DEPTH':'depth'})
+            rr=rr.apply(pd.to_numeric,errors='coerce').replace([-999.25,-9999,np.inf,-np.inf],np.nan)
+            rr=rr.dropna(subset=['depth']).sort_values('depth')
+            if rr.empty:raise ValueError('No numeric reference depths.')
+            if rr.depth.duplicated().any():raise ValueError('Reference depths must be unique.')
+            tol_ref=st.number_input('Maximum depth-match tolerance ('+unit+')',min_value=0.,value=float(np.median(np.diff(d.depth)))/2,format='%.4f')
+            if st.checkbox('Reference is independent, same well, datum, units and property definitions',key='confirm_reference'):
+                pred=d.copy();pred['matched_depth']=pred.depth
+                pred['PAY_PRED']=np.where(pred.zone.eq('Insufficient / QC')|pred.REVIEW_FLAG,np.nan,pred.pay.astype(float))
+                pred['GAS_PRED']=np.where(pred.zone.eq('Insufficient / QC')|pred.REVIEW_FLAG|pred.GAP.isna(),np.nan,pred.zone.eq('Gas-like indication').astype(float))
+                cols=['depth','matched_depth','PHI','PHIE_EST','VSH','SW','SW_ARCHIE','SW_SIMANDOUX','PAY_PRED','GAS_PRED','REVIEW_FLAG']
+                refs=['PHI_REF','PHIE_REF','VSH_REF','SW_REF','PAY_REF','GAS_REF']
+                aligned=pd.merge_asof(rr[['depth']+[k for k in refs if k in rr]],pred[cols].sort_values('depth'),on='depth',direction='nearest',tolerance=tol_ref)
+                st.write(f'Matched {aligned.matched_depth.notna().sum():,} / {len(rr):,} reference samples.')
+                reg=[]
+                for p,r in [('PHI','PHI_REF'),('PHIE_EST','PHIE_REF'),('VSH','VSH_REF'),('SW','SW_REF'),('SW_ARCHIE','SW_REF'),('SW_SIMANDOUX','SW_REF')]:
+                    if r in aligned:
+                        row=reference_metrics(aligned[p],aligned[r]);reg.append(dict(Property=p,**row))
+                if reg:st.dataframe(pd.DataFrame(reg),hide_index=True,use_container_width=True)
+                binary=[]
+                for p,r in [('PAY_PRED','PAY_REF'),('GAS_PRED','GAS_REF')]:
+                    if r in aligned:
+                        row=classification_metrics(aligned[p],aligned[r]);label_count=int(aligned[r].isin([0,1]).sum());binary.append(dict(Target=p,Reference_labels=label_count,Coverage=row['N']/label_count if label_count else np.nan,**row))
+                if binary:st.dataframe(pd.DataFrame(binary),hide_index=True,use_container_width=True)
+                st.caption('MAE/RMSE/bias in percentage points. Classification rates are fractions, conditional on non-abstaining predictions; coverage includes unmatched and abstained reference labels in the denominator. Samples are not independent wells. For generalization, hold out entire wells and freeze parameters before validation.')
+                st.download_button('Export aligned benchmark CSV',aligned.to_csv(index=False),'petrolens_reference_comparison.csv')
+        except Exception as exc:st.error('Reference comparison failed: '+str(exc))
