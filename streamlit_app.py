@@ -34,7 +34,7 @@ h1,h2,h3{letter-spacing:-.025em}
 .pl-hero h1{font-size:clamp(1.75rem,3vw,2.5rem);margin:6px 0;color:var(--pl-text);line-height:1.15}
 .pl-hero p{color:var(--pl-muted);max-width:800px;font-size:15px;line-height:1.5;margin:6px 0}
 @media(max-width:640px){.pl-hero{padding:17px 18px}}
-</style><div class="pl-hero"><div class="pl-kicker">PETROLENS / INTERPRETATION STUDIO · V0.8</div><h1>See what the well logs reveal.</h1><p>Explore reservoir intervals, investigate possible hydrocarbons and follow the evidence from raw measurements to a transparent petrophysical interpretation.</p></div>''',unsafe_allow_html=True)
+</style><div class="pl-hero"><div class="pl-kicker">PETROLENS / INTERPRETATION STUDIO · V0.9</div><h1>See what the well logs reveal.</h1><p>Explore reservoir intervals, investigate possible hydrocarbons and follow the evidence from raw measurements to a transparent petrophysical interpretation.</p></div>''',unsafe_allow_html=True)
 with st.sidebar:
     st.header('Project settings')
     upload=st.file_uploader('Upload well-log data',type=['las','csv','xlsx'])
@@ -152,9 +152,27 @@ if len(df)<2:st.error('At least two depth samples are required.');st.stop()
 try:d=interpret(df,rw,a,m,n,clean,shale,matrix,fluid,phi,vsh,sw,gap,bit,tol,method=method,rsh=rsh,shale_phi=shale_phi,rw_spread=rw_spread,phi_spread=phi_spread)
 except ValueError as e:st.error(str(e));st.stop()
 if len(d)<2:st.error('At least two unique depth samples are required.');st.stop()
-st.caption(f'ACTIVE WELL  /  {source}  ·  MD {d.depth.min():,.1f}–{d.depth.max():,.1f} {unit}  ·  {len(d):,} samples')
-ints=intervals(d);hc=ints.zone.str.contains('HC|Gas-like');r=st.columns(4);r[0].metric('Hydrocarbon indication',f"{ints.loc[hc,'sampled thickness'].sum():.1f} {unit}");r[1].metric('Gas-like indication',f"{ints.loc[ints.zone=='Gas-like indication','sampled thickness'].sum():.1f} {unit}");r[2].metric('Reservoir samples',f'{d.reservoir.sum():,}');r[3].metric('QC / missing samples',f"{(d.zone=='Insufficient / QC').sum():,}")
-cols=['depth','GR','RT','RHOB','NPHI','VSH','PHI','SW','GAP','zone','BADHOLE','REVIEW_FLAG','SW_LOW','SW_HIGH','SW_CUTOFF_SENSITIVE','MODEL_DISAGREEMENT','SW_OVER100']; indices=np.linspace(0,len(d)-1,min(len(d),2500),dtype=int); payload=d[cols].iloc[indices].to_json(orient='records'); html=Path(__file__).with_name('scene.html').read_text(); html=html.replace('Sw · Archie','Sw · '+method).replace('Archie water saturation','calculated water saturation').replace('__DATA__',payload.replace('<','\\u003c')).replace('__UNIT__',json.dumps(unit).replace('<','\\u003c'));components.html(html,height=860,scrolling=True)
+ints=intervals(d)
+hc=ints.zone.str.contains('HC|Gas-like')
+meta=dict(source=source,method=method,profile=profile,samples=int(len(d)),
+          hc=float(ints.loc[hc,'sampled thickness'].sum()),
+          gas=float(ints.loc[ints.zone=='Gas-like indication','sampled thickness'].sum()),
+          reservoir=int(d.reservoir.sum()),qc=int((d.zone=='Insufficient / QC').sum()))
+cols=['depth','GR','RT','RHOB','NPHI','VSH','PHI','SW','GAP','zone','BADHOLE','REVIEW_FLAG','SW_LOW','SW_HIGH','SW_CUTOFF_SENSITIVE','MODEL_DISAGREEMENT','SW_OVER100']
+indices=np.linspace(0,len(d)-1,min(len(d),2500),dtype=int)
+payload=d[cols].iloc[indices].to_json(orient='records')
+template=Path(__file__).with_name('scene.html').read_text()
+def render_scene(present=False):
+    import re
+    tokens={'__DATA__':payload,'__UNIT__':json.dumps(unit),'__META__':json.dumps(meta),'__PRESENT__':json.dumps(present)}
+    html=template.replace('Sw · Archie','Sw · '+method).replace('Archie water saturation','calculated water saturation')
+    return re.sub(r'__DATA__|__UNIT__|__META__|__PRESENT__',lambda match:tokens[match.group(0)].replace('<','\\u003c'),html)
+left,right=st.columns([3,2])
+with left:
+    st.caption('INTERACTIVE WORKSPACE  /  Select fullscreen in the viewer to focus on the well interpretation.')
+with right:
+    st.download_button('Download recording view (HTML)',render_scene(True),'petrolens_recording.html','text/html',use_container_width=True,help='Open this file in Chrome or Edge and press F11. It contains the active well’s display-sampled interpretation, so share it only if you are authorized to share those data.')
+components.html(render_scene(),height=930,scrolling=True)
 st.caption('The moving scan and pore-fluid illustration explain the calculated log response; they do not image actual subsurface fluids. Depth is measured depth; thickness is sampled interval length, not true vertical net pay.')
 t1,t2,t3,t4=st.tabs(['Interpreted intervals','Curve data & exports','Methodology & limitations','Validation & sensitivity'])
 with t1:
