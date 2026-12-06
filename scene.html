@@ -87,16 +87,28 @@ body.present .evidence{padding:8px 10px}
 body.present .controls{padding:7px 12px}
 body.present .footer{font-size:10px;line-height:1.35}
 }
+
+.fluidmix{padding:7px 10px 4px;border-top:1px solid var(--line)}
+.mixlabels{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.mixbar{height:9px;background:#d7dfda;display:flex;overflow:hidden;border-radius:3px;margin-top:5px}
+.mixbar div{height:100%;transition:width .16s linear}
+#waterFill{background:#326fa1}
+#otherFill{background:#b08b57}
+#scanProgress{font-family:ui-monospace,monospace;color:#08796e;font-weight:650}
+#status{transition:border-color .18s,background-color .18s}
+#status.zone-change{animation:zone-reveal .55s ease-out}
+@keyframes zone-reveal{from{box-shadow:inset 0 0 0 2px var(--zone,#08796e);background:#eaf3ee}to{box-shadow:none;background:#fff}}
+@media(prefers-reduced-motion:reduce){.mixbar div,#status{transition:none}#status.zone-change{animation:none}}
 </style></head><body><main>
 <header><div class="brandline"><div class="brandmark" aria-hidden="true">◈</div><div class="brandtext"><div class="eyebrow">PETROLENS / SUBSURFACE INTELLIGENCE</div><h2>Live well interpretation</h2><div class="source" id="source"></div></div></div><div class="headright"><div style="text-align:right"><small>MEASURED DEPTH</small><div class="depth" id="depth">—</div></div><button id="fullscreen" title="Enter or exit fullscreen (F)">⛶ Fullscreen</button></div></header>
 <div class="summary"><div><span>HC indication · sampled MD</span><strong id="sumHC">—</strong></div><div><span>Gas-like indication · sampled MD</span><strong id="sumGas">—</strong></div><div><span>Reservoir samples</span><strong id="sumReservoir">—</strong></div><div><span>QC / missing samples</span><strong id="sumQC">—</strong></div></div>
 <div class="legend"><span class="key"><i class="dot" style="background:#65736e"></i> Non-reservoir</span><span class="key"><i class="dot" style="background:#286caa"></i> Water-prone</span><span class="key"><i class="dot" style="background:#a36716"></i> Hydrocarbon indication</span><span class="key"><i class="dot" style="background:#08796e"></i> Gas-like response</span><span class="key"><i class="dot" style="background:#6a6479"></i> QC / missing</span></div>
-<div class="workspace"><section class="logs"><div class="panelhead"><h3>Composite well logs</h3><small>Click any depth to inspect</small></div><canvas id="logs" aria-label="Composite well log tracks with a moving depth cursor"></canvas></section>
+<div class="workspace"><section class="logs"><div class="panelhead"><h3>Composite well logs</h3><small id="scanProgress">Scan · 0%</small></div><canvas id="logs" aria-label="Composite well log tracks with a moving depth cursor"></canvas></section>
 <aside><div class="status" id="status"><div class="eyebrow">CURRENT INTERPRETATION</div><h3 id="zone">—</h3><p id="sourceNote">Rule-based screening · fluid not confirmed</p></div>
-<div class="porebox"><div class="panelhead"><h3>Pore-scale view</h3><small>Conceptual animation</small></div><canvas id="pore" aria-label="Conceptual rock pores and fluid distribution"></canvas><div class="porelegend"><span class="key"><i class="dot" style="background:#5aaee8"></i> Water</span><span class="key"><i class="dot" id="hcDot" style="background:#a36716"></i> Other pore fluid / unresolved</span></div></div>
+<div class="porebox"><div class="panelhead"><h3>Pore-scale view</h3><small id="poreMode">Conceptual view</small></div><canvas id="pore" aria-label="Conceptual rock pores and fluid distribution"></canvas><div class="fluidmix" aria-label="Calculated pore-fluid saturation"><div class="mixlabels"><span id="waterLabel">Water saturation —</span><span id="otherLabel">Remaining fraction —</span></div><div class="mixbar" id="mixbar"><div id="waterFill"></div><div id="otherFill"></div></div></div><div class="porelegend"><span class="key"><i class="dot" style="background:#326fa1"></i> Water</span><span class="key"><i class="dot" id="hcDot" style="background:#a36716"></i> Remaining saturation · fluid unresolved</span></div></div>
 <div class="stats"><div class="stat"><span>Vsh · shale</span><b id="vsh">—</b></div><div class="stat"><span>φD · porosity</span><b id="phi">—</b></div><div class="stat"><span>Sw · Archie</span><b id="sw">—</b></div><div class="stat"><span>GR · API</span><b id="gr">—</b></div><div class="stat"><span>Rt · Ωm</span><b id="rt">—</b></div><div class="stat"><span>φD − φN</span><b id="gap">—</b></div></div>
 <div class="evidence"><div class="eyebrow">WHY THIS INTERVAL?</div><p id="reason"></p><div class="check" id="check"></div></div></aside></div>
-<div class="controls"><button class="primary" id="play">Ⅱ Pause</button><button id="reset" title="Restart scan">↺ Reset</button><input id="seek" aria-label="Depth timeline" type="range" min="0" value="0" step="1"><select id="speed" aria-label="Scan duration"><option value="30">30 s scan</option><option value="60" selected>60 s scan</option><option value="120">120 s scan</option></select><label><input type="checkbox" id="loop"> Loop</label><select id="jump" class="jump" aria-label="Jump to an interpreted interval"><option value="">Jump to prospect…</option></select></div>
+<div class="controls"><button class="primary" id="play">Ⅱ Pause</button><button id="reset" title="Restart scan">↺ Reset</button><input id="seek" aria-label="Depth timeline" type="range" min="0" value="0" step="1"><select id="speed" aria-label="Playback speed" title="Relative scan speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="5">5×</option><option value="10">10×</option></select><label><input type="checkbox" id="loop"> Loop</label><select id="jump" class="jump" aria-label="Jump to an interpreted interval"><option value="">Jump to prospect…</option></select></div>
 <div class="footer"><span id="fullscreenHint" role="status"></span> Schematic fluid animation, not direct subsurface imaging. Log tracks are display-sampled; calculations and interval exports use full-resolution data. Density/neutron curves require compatible matrix scales.</div>
 </main>
 <script>
@@ -113,7 +125,7 @@ $('sumHC').textContent=meta.hc.toFixed(1)+' '+unit;
 $('sumGas').textContent=meta.gas.toFixed(1)+' '+unit;
 $('sumReservoir').textContent=meta.reservoir.toLocaleString();
 $('sumQC').textContent=meta.qc.toLocaleString();
-if(presentation){$('play').textContent='▶ Play';$('speed').value='30';$('loop').checked=true;}
+if(presentation){$('play').textContent='▶ Play';$('speed').value='1';$('loop').checked=true;}
 async function fullscreen(){
  try{
   if(document.fullscreenElement){await document.exitFullscreen();return}
@@ -150,15 +162,57 @@ function build(w,h,dpr){
  for(let i=0;i<=8;i++){let z=z0+dz*i/8,y=yy(z);line(c,left,y,sx+strip,y,'#c0ccd7');label(c,z.toFixed(0),5,y+3,'#31475b',10)}
  dirty=false;
 }
-function drawLogs(d){let [w,h,dpr]=fit(cv);if(dirty||!geometry||geometry.w!==w)build(w,h,dpr);ctx.drawImage(cache,0,0,w,h);let g=geometry,y=g.yy(d.depth);line(ctx,g.left,y,g.left+g.tw*tracks.length+g.strip,y,'#005f62',2);rect(ctx,0,y-9,g.left-2,18,'#006c70');label(ctx,d.depth.toFixed(1),4,y+3,'#ffffff',10,true)}
-function grain(x,y,r){pctx.beginPath();for(let j=0;j<=8;j++){let a=j*Math.PI/4,rr=r*(.93+.09*Math.sin(j*13+x));let X=x+Math.cos(a)*rr,Y=y+Math.sin(a)*rr;if(j===0)pctx.moveTo(X,Y);else pctx.lineTo(X,Y)}pctx.closePath()}
-function drawPores(d,ts){let [w,h]=fit(pc),sw=finite(d.SW)?clamp(d.SW,0,1):null,ph=finite(d.PHI)?d.PHI:.18;let spacing=31,r=clamp(17-ph*13,10,16);rect(pctx,0,0,w,h,'#102538');let col=({'Gas-like indication':'#50c7b0','HC indication':'#dcac62','HC / fluid unresolved':'#dcac62'})[d.zone]||'#657487';let hc=d.zone.includes('HC')||d.zone==='Gas-like indication';let color=hc?col:'#687c8b';
- if(sw!==null){for(let y=0;y<h;y+=5)for(let x=0;x<w;x+=5){let f=(Math.sin(x*.045+y*.07+Math.sin(ts*.0006)*.5)+Math.sin(x*.11-y*.045))/4+.5;rect(pctx,x,y,5,5,f<sw?'#326fa1':color+'b0')}}
- else rect(pctx,0,0,w,h,'#3d4b5b');
- for(let j=-1;j<h/spacing+1;j++)for(let i=-1;i<w/spacing+1;i++){let x=i*spacing+(j%2)*15+3*Math.sin(i*5+j*7),y=j*spacing+3*Math.cos(i*9+j*3);let g=pctx.createRadialGradient(x-5,y-5,0,x,y,r);g.addColorStop(0,'#baa98c');g.addColorStop(.7,'#817565');g.addColorStop(1,'#4b4745');grain(x,y,r);pctx.fillStyle=g;pctx.fill();pctx.strokeStyle='#c0b09655';pctx.lineWidth=.7;pctx.stroke()}
- rect(pctx,0,0,w,23,'#101b27e8');label(pctx,'ROCK MATRIX / CONCEPTUAL FLUID OCCUPANCY',9,15,'#f4f7fa',10,true);
+function drawLogs(d){
+ let [w,h,dpr]=fit(cv);if(dirty||!geometry||geometry.w!==w)build(w,h,dpr);ctx.drawImage(cache,0,0,w,h);
+ let g=geometry,y=g.yy(d.depth),end=g.left+g.tw*tracks.length+g.strip,accent=pal[d.zone]||'#08796e';
+ ctx.save();ctx.beginPath();ctx.rect(g.left,g.top,end-g.left,g.bot-g.top);ctx.clip();
+ let glow=ctx.createLinearGradient(0,y-14,0,y+14);glow.addColorStop(0,accent+'00');glow.addColorStop(.5,accent+'25');glow.addColorStop(1,accent+'00');
+ rect(ctx,g.left,y-14,end-g.left,28,glow);line(ctx,g.left,y,end,y,accent,1.8);
+ tracks.forEach((t,j)=>{for(const [key,col] of t.keys){if(!finite(d[key])||(key==='RT'&&d[key]<=0))continue;let x=g.left+j*g.tw+clamp(t.map(d[key]),0,1)*(g.tw-3);ctx.beginPath();ctx.arc(x,y,3.6,0,Math.PI*2);ctx.fillStyle=col;ctx.fill();ctx.strokeStyle='#ffffff';ctx.lineWidth=1.4;ctx.stroke()}});
+ ctx.restore();
+ rect(ctx,0,y-9,g.left-2,18,accent);label(ctx,d.depth.toFixed(1),4,y+3,'#ffffff',10,true);
 }
+function grain(x,y,r){pctx.beginPath();for(let j=0;j<=8;j++){let a=j*Math.PI/4,rr=r*(.93+.09*Math.sin(j*13+x));let X=x+Math.cos(a)*rr,Y=y+Math.sin(a)*rr;if(j===0)pctx.moveTo(X,Y);else pctx.lineTo(X,Y)}pctx.closePath()}
+let visualSw=null,visualPhi=null,lastPoreTs=0,visualZone='';
+function drawPores(d,ts){
+ let [w,h]=fit(pc),valid=d.zone!=='Insufficient / QC'&&finite(d.SW)&&finite(d.PHI);
+ if(!valid){
+  visualSw=null;visualPhi=null;visualZone='';lastPoreTs=ts;
+  rect(pctx,0,0,w,h,'#263a3b');label(pctx,'PORE VIEW UNAVAILABLE',w/2,h/2-5,'#ffffff',13,true,'center');
+  label(pctx,'Missing or QC-flagged input',w/2,h/2+15,'#cbd7d5',11,false,'center');return
+ }
+ let sw=clamp(d.SW,0,1),ph=d.PHI,dt=lastPoreTs?Math.min(ts-lastPoreTs,100):33;lastPoreTs=ts;
+ if(visualSw===null||visualZone!==d.zone||!playing){visualSw=sw;visualPhi=ph}else{let t=1-Math.exp(-dt/100);visualSw+=(sw-visualSw)*t;visualPhi+=(ph-visualPhi)*t}
+ visualZone=d.zone;
+ let spacing=clamp(w/21,23,39),r=spacing*clamp(.54-visualPhi*.42,.31,.51);
+ rect(pctx,0,0,w,h,'#283c40');
+ let hc=d.zone.includes('HC')||d.zone==='Gas-like indication',other=hc?(d.zone==='Gas-like indication'?'#56baa7':'#d3a052'):'#778b89';
+ // Stable illustrative distribution, not a pore-flow simulation. Saturation bar uses the exact computed value.
+ let size=7;
+ for(let y=0;y<h;y+=size)for(let x=0;x<w;x+=size){
+  let q=Math.sin((x+13)*12.9898+(y+27)*78.233)*43758.5453;let f=q-Math.floor(q);
+  let wet=f<visualSw;rect(pctx,x,y,size,size,wet?'#326fa1':other);
+ }
+ for(let j=-1;j<h/spacing+1;j++)for(let i=-1;i<w/spacing+1;i++){
+  let x=i*spacing+(j%2)*spacing/2+spacing*.10*Math.sin(i*5+j*7),y=j*spacing+spacing*.10*Math.cos(i*9+j*3);
+  let g=pctx.createRadialGradient(x-r*.35,y-r*.40,0,x,y,r*1.12);
+  g.addColorStop(0,'#ded2b6');g.addColorStop(.42,'#b5a58b');g.addColorStop(.79,'#837361');g.addColorStop(1,'#4b4944');
+  grain(x,y,r);pctx.fillStyle=g;pctx.fill();pctx.strokeStyle='#cbbba377';pctx.lineWidth=.7;pctx.stroke();
+ }
+ // A moving light beam signals inspection, not a physical transport process.
+ if(playing){let x=(ts*.055)%(w+100)-50,beam=pctx.createLinearGradient(x-45,0,x+45,0);beam.addColorStop(0,'#ffffff00');beam.addColorStop(.5,'#ffffff16');beam.addColorStop(1,'#ffffff00');rect(pctx,0,0,w,h,beam)}
+ rect(pctx,0,0,w,23,'#203331ed');label(pctx,'CONCEPTUAL PORE OCCUPANCY · NOT FLOW SIMULATION',9,15,'#f4f7fa',10,true);
+}
+let previousZone='';
 function update(d){let col=pal[d.zone]||'#41566b';$('depth').textContent=fmt(d.depth,2)+' '+unit;$('zone').textContent=d.zone;$('zone').style.color=col;$('status').style.borderColor=col;$('hcDot').style.background=(d.zone.includes('HC')||d.zone==='Gas-like indication')?col:'#687c8b';$('vsh').textContent=pct(d.VSH);$('phi').textContent=pct(d.PHI);$('sw').textContent=pct(d.SW);$('gr').textContent=fmt(d.GR);$('rt').textContent=fmt(d.RT);$('gap').textContent=pct(d.GAP);
+ const poreOK=d.zone!=='Insufficient / QC'&&finite(d.SW)&&finite(d.PHI);let v=poreOK?clamp(d.SW,0,1):null;
+ $('waterLabel').textContent='Water · '+pct(v);$('otherLabel').textContent='Remaining · '+pct(v===null?null:1-v);
+ $('waterFill').style.width=(v===null?0:100*v)+'%';$('otherFill').style.width=(v===null?0:100*(1-v))+'%';
+ $('otherFill').style.background=d.zone==='Gas-like indication'?'#56baa7':d.zone.includes('HC')?'#d3a052':'#778b89';
+ $('hcDot').style.background=$('otherFill').style.background;
+ $('poreMode').textContent=poreOK?'Calculated saturation · schematic':'QC / missing';
+ if(previousZone!==d.zone){let st=$('status');st.style.setProperty('--zone',col);st.classList.remove('zone-change');void st.offsetWidth;st.classList.add('zone-change');previousZone=d.zone;}
+ $('scanProgress').textContent='Scan · '+Math.round((d.depth-z0)/dz*100)+'%';
  let reason='',check='';
  if(d.zone==='Gas-like indication'){reason='Reservoir cutoffs are met and Archie water saturation is low. Positive density–neutron separation is consistent with a gas-like response.';check='Cross-check neutron matrix scale, lithology, washout and independent fluid evidence.'}
  else if(d.zone.includes('HC')){reason='Shale and porosity cutoffs are met; calculated water saturation meets the hydrocarbon screening criterion. The fluid may be oil or gas.';check='No reliable oil/gas distinction from these curves alone. Verify with pressure, sampling or test data.'}
@@ -177,6 +231,6 @@ $('reset').onclick=()=>{pos=0;playing=true;$('play').textContent='Ⅱ Pause';$('
 $('play').onclick=()=>{if(pos>=data.length-1){pos=0;playing=true}else playing=!playing;$('play').textContent=playing?'Ⅱ Pause':'▶ Play'};
 cv.onclick=e=>{if(!geometry)return;let z=z0+clamp((e.offsetY-geometry.top)/(geometry.bot-geometry.top),0,1)*dz;let best=0;for(let i=1;i<data.length;i++)if(Math.abs(data[i].depth-z)<Math.abs(data[best].depth-z))best=i;seekTo(best)};
 let poreFrame=-100;
-function tick(ts){if(last&&playing){pos+=Math.min((ts-last)/1000,.1)*(data.length-1)/Number($('speed').value);if(pos>=data.length-1){if($('loop').checked){pos=0;prior=-1}else{pos=data.length-1;pause()}}}last=ts;let i=Math.floor(pos),d=data[i];drawLogs(d);if(ts-poreFrame>=33||i!==prior){drawPores(d,ts);poreFrame=ts}if(i!==prior){update(d);$('seek').value=i;prior=i}requestAnimationFrame(tick)}
+function tick(ts){if(last&&playing){pos+=Math.min((ts-last)/1000,.1)*12*Number($('speed').value);if(pos>=data.length-1){if($('loop').checked){pos=0;prior=-1}else{pos=data.length-1;pause()}}}last=ts;let i=Math.floor(pos),d=data[i];drawLogs(d);if(ts-poreFrame>=33||i!==prior){drawPores(d,ts);poreFrame=ts}if(i!==prior){update(d);$('seek').value=i;prior=i}requestAnimationFrame(tick)}
 requestAnimationFrame(tick);
 </script></body></html>
