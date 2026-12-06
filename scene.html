@@ -22,25 +22,81 @@ button,select{background:#ffffff;color:var(--ink);border-color:#b5c5bd}
 button.primary{background:var(--teal);color:#ffffff}
 .controls{background:#f7faf7}
 .footer{background:#f7faf7}
+
+html,body{min-height:100%;margin:0}
+body{font-family:system-ui,-apple-system,sans-serif}
+header{gap:12px}
+.brandline{display:flex;align-items:center;gap:8px}
+.brandmark{display:grid;place-items:center;background:#08796e;color:white;width:32px;height:32px;border-radius:8px;font-weight:800;font-size:19px}
+.brandtext{min-width:0}
+.brandtext .eyebrow{margin:0 0 3px}
+.source{font-size:11px;color:var(--muted);margin-top:5px;overflow-wrap:anywhere}
+.headright{display:flex;gap:14px;align-items:center}
+.headright button{white-space:nowrap}
+.summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:10px 14px;background:#f3f6f3;border-bottom:1px solid var(--line)}
+.summary div{min-width:0;background:white;border:1px solid var(--line);border-radius:7px;padding:8px 12px}
+.summary span{display:block;font-size:11px;color:var(--muted)}
+.summary strong{display:block;font-size:20px;font-weight:650;margin-top:3px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.summary div:first-child strong{color:#a36716}
+.summary div:nth-child(2) strong{color:#08796e}
+.controls label{display:inline-flex;align-items:center;gap:5px;font-size:12px;white-space:nowrap}
+.controls input[type=checkbox]{accent-color:var(--teal)}
+#fullscreenHint{font-size:11px;color:var(--muted)}
+body.present{background:#edf1ee;padding:10px}
+body.present main{display:flex;flex-direction:column;min-height:calc(100vh - 20px);border-radius:10px}
+body.present header{padding:12px 20px}
+body.present .workspace{flex:1;min-height:0;grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr)}
+body.present .logs{display:flex;flex-direction:column;min-height:0}
+body.present #logs{flex:1;height:calc(100vh - 260px);min-height:300px}
+body.present aside{padding:12px;gap:8px;justify-content:space-between}
+body.present .porebox{flex:1;display:flex;flex-direction:column;min-height:0}
+body.present #pore{flex:1;height:clamp(130px,25vh,280px);min-height:125px}
+body.present .stat{padding:8px 11px}
+body.present .stat b{font-size:clamp(17px,1.5vw,23px)}
+body.present .status h3{font-size:clamp(17px,1.6vw,24px)}
+body.present .evidence p{font-size:clamp(12px,1vw,15px)}
+body.present .footer{padding:0 16px 9px}
+body.present .controls{padding:9px 16px}
+body.present .legend{padding:8px 16px}
+body.present header h2{font-size:clamp(18px,1.8vw,26px)}
+@media(max-width:760px){.headright{gap:5px;flex-wrap:wrap;justify-content:flex-end}.summary{grid-template-columns:repeat(2,minmax(0,1fr))}.summary strong{font-size:16px}body.present .workspace{grid-template-columns:1fr}body.present #logs{height:420px;flex:none}.source{font-size:10px}.brandmark{display:none}header{flex-wrap:wrap}}
 </style></head><body><main>
-<header><div><div class="eyebrow">PETROLENS / INTERPRETATION STUDIO</div><h2>Subsurface evidence explorer</h2></div><div style="text-align:right"><small>MEASURED DEPTH</small><div class="depth" id="depth">—</div></div></header>
+<header><div class="brandline"><div class="brandmark" aria-hidden="true">◈</div><div class="brandtext"><div class="eyebrow">PETROLENS / SUBSURFACE INTELLIGENCE</div><h2>Live well interpretation</h2><div class="source" id="source"></div></div></div><div class="headright"><div style="text-align:right"><small>MEASURED DEPTH</small><div class="depth" id="depth">—</div></div><button id="fullscreen" title="Enter or exit fullscreen (F)">⛶ Fullscreen</button></div></header>
+<div class="summary"><div><span>HC indication · sampled MD</span><strong id="sumHC">—</strong></div><div><span>Gas-like indication · sampled MD</span><strong id="sumGas">—</strong></div><div><span>Reservoir samples</span><strong id="sumReservoir">—</strong></div><div><span>QC / missing samples</span><strong id="sumQC">—</strong></div></div>
 <div class="legend"><span class="key"><i class="dot" style="background:#65736e"></i> Non-reservoir</span><span class="key"><i class="dot" style="background:#286caa"></i> Water-prone</span><span class="key"><i class="dot" style="background:#a36716"></i> Hydrocarbon indication</span><span class="key"><i class="dot" style="background:#08796e"></i> Gas-like response</span><span class="key"><i class="dot" style="background:#6a6479"></i> QC / missing</span></div>
 <div class="workspace"><section class="logs"><div class="panelhead"><h3>Composite well logs</h3><small>Click any depth to inspect</small></div><canvas id="logs" aria-label="Composite well log tracks with a moving depth cursor"></canvas></section>
 <aside><div class="status" id="status"><div class="eyebrow">CURRENT INTERPRETATION</div><h3 id="zone">—</h3><p id="sourceNote">Rule-based screening · fluid not confirmed</p></div>
 <div class="porebox"><div class="panelhead"><h3>Pore-scale view</h3><small>Conceptual animation</small></div><canvas id="pore" aria-label="Conceptual rock pores and fluid distribution"></canvas><div class="porelegend"><span class="key"><i class="dot" style="background:#5aaee8"></i> Water</span><span class="key"><i class="dot" id="hcDot" style="background:#a36716"></i> Other pore fluid / unresolved</span></div></div>
 <div class="stats"><div class="stat"><span>Vsh · shale</span><b id="vsh">—</b></div><div class="stat"><span>φD · porosity</span><b id="phi">—</b></div><div class="stat"><span>Sw · Archie</span><b id="sw">—</b></div><div class="stat"><span>GR · API</span><b id="gr">—</b></div><div class="stat"><span>Rt · Ωm</span><b id="rt">—</b></div><div class="stat"><span>φD − φN</span><b id="gap">—</b></div></div>
 <div class="evidence"><div class="eyebrow">WHY THIS INTERVAL?</div><p id="reason"></p><div class="check" id="check"></div></div></aside></div>
-<div class="controls"><button class="primary" id="play">Ⅱ Pause</button><button id="reset" title="Restart scan">↺ Reset</button><input id="seek" aria-label="Depth timeline" type="range" min="0" value="0" step="1"><select id="speed" aria-label="Playback speed"><option value="12">1×</option><option value="30">2.5×</option><option value="60">5×</option></select><select id="jump" class="jump" aria-label="Jump to an interpreted interval"><option value="">Jump to prospect…</option></select></div>
-<div class="footer">Schematic fluid animation, not direct subsurface imaging. Log tracks are display-sampled; calculations and interval exports use full-resolution data. Density/neutron curves require compatible matrix scales.</div>
+<div class="controls"><button class="primary" id="play">Ⅱ Pause</button><button id="reset" title="Restart scan">↺ Reset</button><input id="seek" aria-label="Depth timeline" type="range" min="0" value="0" step="1"><select id="speed" aria-label="Scan duration"><option value="30">30 s scan</option><option value="60" selected>60 s scan</option><option value="120">120 s scan</option></select><label><input type="checkbox" id="loop"> Loop</label><select id="jump" class="jump" aria-label="Jump to an interpreted interval"><option value="">Jump to prospect…</option></select></div>
+<div class="footer"><span id="fullscreenHint" role="status"></span> Schematic fluid animation, not direct subsurface imaging. Log tracks are display-sampled; calculations and interval exports use full-resolution data. Density/neutron curves require compatible matrix scales.</div>
 </main>
 <script>
-const data=__DATA__,unit=__UNIT__;
+const data=__DATA__,unit=__UNIT__,meta=__META__,presentation=__PRESENT__;
 const $=id=>document.getElementById(id),cv=$('logs'),pc=$('pore'),ctx=cv.getContext('2d'),pctx=pc.getContext('2d');
 const pal={'Non-reservoir':'#65736e','Water-prone':'#286caa','HC / fluid unresolved':'#a36716','HC indication':'#a36716','Gas-like indication':'#08796e','Insufficient / QC':'#6a6479'};
 const finite=v=>typeof v==='number'&&Number.isFinite(v),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),fmt=(v,n=1)=>finite(v)?v.toFixed(n):'—',pct=v=>finite(v)?(v*100).toFixed(1)+'%':'—';
-let pos=0,playing=true,last=0,prior=-1,geometry=null,cache=document.createElement('canvas'),dirty=true;
+let pos=0,playing=!presentation,last=0,prior=-1,geometry=null,cache=document.createElement('canvas'),dirty=true;
 const z0=data[0].depth,z1=data[data.length-1].depth,dz=Math.max(z1-z0,1e-9);
 $('seek').max=data.length-1;
+document.body.classList.toggle('present',presentation);
+$('source').textContent=meta.source+' · '+meta.method+' · '+meta.profile+' · '+meta.samples.toLocaleString()+' samples';
+$('sumHC').textContent=meta.hc.toFixed(1)+' '+unit;
+$('sumGas').textContent=meta.gas.toFixed(1)+' '+unit;
+$('sumReservoir').textContent=meta.reservoir.toLocaleString();
+$('sumQC').textContent=meta.qc.toLocaleString();
+if(presentation){$('play').textContent='▶ Play';$('speed').value='30';$('loop').checked=true;}
+async function fullscreen(){
+ try{
+  if(document.fullscreenElement){await document.exitFullscreen();return}
+  if(!document.documentElement.requestFullscreen)throw Error('Fullscreen unavailable');
+  await document.documentElement.requestFullscreen();
+ }catch(e){$('fullscreenHint').textContent='Fullscreen is restricted in this embedded view. Open the downloaded presentation in your browser, then press F11. '; }
+}
+$('fullscreen').onclick=fullscreen;
+document.addEventListener('fullscreenchange',()=>{document.body.classList.toggle('present',presentation||!!document.fullscreenElement);$('fullscreen').textContent=document.fullscreenElement?'⛶ Exit fullscreen':'⛶ Fullscreen';dirty=true;});
+document.addEventListener('keydown',e=>{if(e.target.matches('input,select,button,textarea'))return;if(e.code==='Space'){e.preventDefault();$('play').click()}else if(e.key.toLowerCase()==='f'){fullscreen()}else if(e.key.toLowerCase()==='r'){$('reset').click()}else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();seekTo(Math.floor(pos)+(e.key==='ArrowRight'?1:-1))}});
 function fit(canvas){let r=canvas.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2),w=Math.max(1,Math.round(r.width*d)),h=Math.max(1,Math.round(r.height*d));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;dirty=true}canvas.getContext('2d').setTransform(d,0,0,d,0,0);return [r.width,r.height,d]}
 function rect(c,x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
 function line(c,x,y,X,Y,col,width=1){c.strokeStyle=col;c.lineWidth=width;c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.stroke()}
@@ -93,6 +149,6 @@ $('seek').oninput=e=>seekTo(Number(e.target.value));
 $('reset').onclick=()=>{pos=0;playing=true;$('play').textContent='Ⅱ Pause';$('jump').value=''};
 $('play').onclick=()=>{if(pos>=data.length-1){pos=0;playing=true}else playing=!playing;$('play').textContent=playing?'Ⅱ Pause':'▶ Play'};
 cv.onclick=e=>{if(!geometry)return;let z=z0+clamp((e.offsetY-geometry.top)/(geometry.bot-geometry.top),0,1)*dz;let best=0;for(let i=1;i<data.length;i++)if(Math.abs(data[i].depth-z)<Math.abs(data[best].depth-z))best=i;seekTo(best)};
-function tick(ts){if(last&&playing){pos+=Math.min((ts-last)/1000,.1)*Number($('speed').value);if(pos>=data.length-1){pos=data.length-1;pause()}}last=ts;let i=Math.floor(pos),d=data[i];drawLogs(d);drawPores(d,ts);if(i!==prior){update(d);$('seek').value=i;prior=i}requestAnimationFrame(tick)}
+function tick(ts){if(last&&playing){pos+=Math.min((ts-last)/1000,.1)*(data.length-1)/Number($('speed').value);if(pos>=data.length-1){if($('loop').checked){pos=0;prior=-1}else{pos=data.length-1;pause()}}}last=ts;let i=Math.floor(pos),d=data[i];drawLogs(d);drawPores(d,ts);if(i!==prior){update(d);$('seek').value=i;prior=i}requestAnimationFrame(tick)}
 requestAnimationFrame(tick);
 </script></body></html>
