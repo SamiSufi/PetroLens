@@ -202,13 +202,15 @@ with t4:
                 reg=[]
                 for p,r in [('PHI','PHI_REF'),('PHIE_EST','PHIE_REF'),('VSH','VSH_REF'),('SW','SW_REF'),('SW_ARCHIE','SW_REF'),('SW_SIMANDOUX','SW_REF')]:
                     if r in aligned:
-                        row=reference_metrics(aligned[p].where(aligned.REVIEW_FLAG.eq(False)),aligned[r]);reg.append(dict(Property=p,**row))
+                        reference_count=int(aligned[r].between(0,1).sum())
+                        for subset,values in [('All matched',aligned[p]),('Unflagged',aligned[p].where(aligned.REVIEW_FLAG.eq(False)))]:
+                            row=reference_metrics(values,aligned[r]);reg.append(dict(Property=p,Subset=subset,Reference_samples=reference_count,Coverage=row['N']/reference_count if reference_count else np.nan,**row))
                 if reg:st.dataframe(pd.DataFrame(reg),hide_index=True,use_container_width=True)
                 binary=[]
                 for p,r in [('PAY_PRED','PAY_REF'),('GAS_PRED','GAS_REF')]:
                     if r in aligned:
                         row=classification_metrics(aligned[p],aligned[r]);label_count=int(aligned[r].isin([0,1]).sum());binary.append(dict(Target=p,Reference_labels=label_count,Coverage=row['N']/label_count if label_count else np.nan,**row))
                 if binary:st.dataframe(pd.DataFrame(binary),hide_index=True,use_container_width=True)
-                st.caption('MAE/RMSE/bias in percentage points, excluding review-flagged samples. Classification rates are fractions, conditional on non-abstaining predictions; coverage includes unmatched and abstained reference labels in the denominator. Samples are not independent wells. For generalization, hold out entire wells and freeze parameters before validation.')
+                st.caption('MAE/RMSE/bias in percentage points. Both all matched and unflagged regression results are reported with reference coverage. Classification rates are fractions, conditional on non-abstaining predictions; coverage includes unmatched and abstained reference labels in the denominator. Samples are not independent wells. For generalization, hold out entire wells and freeze parameters before validation.')
                 st.download_button('Export aligned benchmark CSV',aligned.to_csv(index=False),'petrolens_reference_comparison.csv')
         except Exception as exc:st.error('Reference comparison failed: '+str(exc))
