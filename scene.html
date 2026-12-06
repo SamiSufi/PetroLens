@@ -2,12 +2,32 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:dark;--bg:#101720;--panel:#1a2633;--line:#415264;--muted:#c5d2df;--ink:#f4f7fa;--teal:#63e4ce}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px system-ui,-apple-system,sans-serif}main{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel)}header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 20px;border-bottom:1px solid var(--line)}.eyebrow{font:11px ui-monospace,monospace;letter-spacing:.14em;color:var(--teal);font-weight:700;margin-bottom:5px}h2,h3,p{margin:0}h2{font-size:19px;letter-spacing:-.03em}h3{font-size:14px}small,.muted{color:var(--muted)}.depth{font:600 24px ui-monospace,monospace;color:var(--teal);white-space:nowrap}.legend{display:flex;flex-wrap:wrap;gap:14px;padding:10px 18px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}.key{display:inline-flex;align-items:center;gap:5px}.dot{width:9px;height:9px;border-radius:2px;display:inline-block}.workspace{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(255px,1fr);min-height:560px}.logs{border-right:1px solid var(--line);min-width:0;background:#e9eef3;color:#142334}.logs .panelhead small{color:#40566a}.logs .panelhead{padding:13px 15px 9px}.panelhead{padding:13px 15px 6px;display:flex;justify-content:space-between;align-items:center;gap:10px}.panelhead small{font-size:11px}canvas{display:block;width:100%}#logs{height:526px;cursor:crosshair}aside{padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}.status{border-left:3px solid var(--teal);background:#14202d;padding:11px 13px;border-radius:6px}.status h3{font-size:17px;line-height:1.25;margin:4px 0}.status p{font-size:12px;color:var(--muted)}.porebox{border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#101b27}.porebox .panelhead{padding:8px 10px}.porebox small{font-size:11px}#pore{height:160px}.porelegend{display:flex;flex-wrap:wrap;gap:9px;padding:6px 10px;font-size:12px;color:var(--muted)}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.stat{border:1px solid var(--line);border-radius:7px;padding:8px;background:#243343}.stat span{display:block;color:var(--muted);font-size:11px}.stat b{display:block;color:#f4f7fa;font:700 18px ui-monospace,monospace;margin-top:5px}.evidence{background:#14202d;border:1px solid var(--line);border-radius:8px;padding:10px 12px}.evidence p{font-size:12px;line-height:1.5;color:#e2eaf2;margin-top:5px}.evidence .check{color:#c5d2df;font-size:11px;margin-top:7px}.controls{display:flex;align-items:center;gap:9px;padding:12px 16px;border-top:1px solid var(--line);flex-wrap:wrap}button,select{background:#172c40;color:var(--ink);border:1px solid #3a536a;border-radius:6px;padding:8px 10px;cursor:pointer;font:inherit}button:hover,select:hover{border-color:var(--teal)}button.primary{background:var(--teal);color:#08251f;font-weight:700;border-color:var(--teal);min-width:83px}input[type=range]{accent-color:var(--teal);min-width:80px;flex:1}.jump{max-width:230px}.footer{font-size:12px;color:var(--muted);padding:0 16px 12px}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--teal);outline-offset:2px}@media(max-width:720px){.workspace{grid-template-columns:1fr}.logs{border-right:0;border-bottom:1px solid var(--line)}#logs{height:400px}header{padding:12px}h2{font-size:16px}.depth{font-size:17px}.jump{max-width:100%}}
+
+:root{color-scheme:light;--bg:#f5f5f1;--panel:#ffffff;--line:#d5ded9;--muted:#53645d;--ink:#24342e;--teal:#08796e}
+body{background:var(--bg)}
+main{box-shadow:0 3px 12px #24342e0c}
+header{background:#f7faf7}
+.legend{background:#ffffff}
+.logs{background:#edf1ee;color:var(--ink)}
+.logs .panelhead small{color:var(--muted)}
+aside{background:#f6f8f5}
+.status{background:#ffffff;border:1px solid var(--line);border-left:3px solid var(--teal)}
+.porebox{background:#ffffff}
+.stat{background:#ffffff}
+.stat b{color:var(--ink)}
+.evidence{background:#ffffff}
+.evidence p{color:#31463f}
+.evidence .check{color:#53645d}
+button,select{background:#ffffff;color:var(--ink);border-color:#b5c5bd}
+button.primary{background:var(--teal);color:#ffffff}
+.controls{background:#f7faf7}
+.footer{background:#f7faf7}
 </style></head><body><main>
 <header><div><div class="eyebrow">PETROLENS / INTERPRETATION STUDIO</div><h2>Subsurface evidence explorer</h2></div><div style="text-align:right"><small>MEASURED DEPTH</small><div class="depth" id="depth">—</div></div></header>
-<div class="legend"><span class="key"><i class="dot" style="background:#a8b3bf"></i> Non-reservoir</span><span class="key"><i class="dot" style="background:#78baff"></i> Water-prone</span><span class="key"><i class="dot" style="background:#ffd080"></i> Hydrocarbon indication</span><span class="key"><i class="dot" style="background:#63e4ce"></i> Gas-like response</span><span class="key"><i class="dot" style="background:#8793a5"></i> QC / missing</span></div>
+<div class="legend"><span class="key"><i class="dot" style="background:#65736e"></i> Non-reservoir</span><span class="key"><i class="dot" style="background:#286caa"></i> Water-prone</span><span class="key"><i class="dot" style="background:#a36716"></i> Hydrocarbon indication</span><span class="key"><i class="dot" style="background:#08796e"></i> Gas-like response</span><span class="key"><i class="dot" style="background:#6a6479"></i> QC / missing</span></div>
 <div class="workspace"><section class="logs"><div class="panelhead"><h3>Composite well logs</h3><small>Click any depth to inspect</small></div><canvas id="logs" aria-label="Composite well log tracks with a moving depth cursor"></canvas></section>
 <aside><div class="status" id="status"><div class="eyebrow">CURRENT INTERPRETATION</div><h3 id="zone">—</h3><p id="sourceNote">Rule-based screening · fluid not confirmed</p></div>
-<div class="porebox"><div class="panelhead"><h3>Pore-scale view</h3><small>Conceptual animation</small></div><canvas id="pore" aria-label="Conceptual rock pores and fluid distribution"></canvas><div class="porelegend"><span class="key"><i class="dot" style="background:#5aaee8"></i> Water</span><span class="key"><i class="dot" id="hcDot" style="background:#ffd080"></i> Other pore fluid / unresolved</span></div></div>
+<div class="porebox"><div class="panelhead"><h3>Pore-scale view</h3><small>Conceptual animation</small></div><canvas id="pore" aria-label="Conceptual rock pores and fluid distribution"></canvas><div class="porelegend"><span class="key"><i class="dot" style="background:#5aaee8"></i> Water</span><span class="key"><i class="dot" id="hcDot" style="background:#a36716"></i> Other pore fluid / unresolved</span></div></div>
 <div class="stats"><div class="stat"><span>Vsh · shale</span><b id="vsh">—</b></div><div class="stat"><span>φD · porosity</span><b id="phi">—</b></div><div class="stat"><span>Sw · Archie</span><b id="sw">—</b></div><div class="stat"><span>GR · API</span><b id="gr">—</b></div><div class="stat"><span>Rt · Ωm</span><b id="rt">—</b></div><div class="stat"><span>φD − φN</span><b id="gap">—</b></div></div>
 <div class="evidence"><div class="eyebrow">WHY THIS INTERVAL?</div><p id="reason"></p><div class="check" id="check"></div></div></aside></div>
 <div class="controls"><button class="primary" id="play">Ⅱ Pause</button><button id="reset" title="Restart scan">↺ Reset</button><input id="seek" aria-label="Depth timeline" type="range" min="0" value="0" step="1"><select id="speed" aria-label="Playback speed"><option value="12">1×</option><option value="30">2.5×</option><option value="60">5×</option></select><select id="jump" class="jump" aria-label="Jump to an interpreted interval"><option value="">Jump to prospect…</option></select></div>
@@ -16,7 +36,7 @@
 <script>
 const data=__DATA__,unit=__UNIT__;
 const $=id=>document.getElementById(id),cv=$('logs'),pc=$('pore'),ctx=cv.getContext('2d'),pctx=pc.getContext('2d');
-const pal={'Non-reservoir':'#a8b3bf','Water-prone':'#78baff','HC / fluid unresolved':'#ffd080','HC indication':'#ffd080','Gas-like indication':'#63e4ce','Insufficient / QC':'#8793a5'};
+const pal={'Non-reservoir':'#65736e','Water-prone':'#286caa','HC / fluid unresolved':'#a36716','HC indication':'#a36716','Gas-like indication':'#08796e','Insufficient / QC':'#6a6479'};
 const finite=v=>typeof v==='number'&&Number.isFinite(v),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),fmt=(v,n=1)=>finite(v)?v.toFixed(n):'—',pct=v=>finite(v)?(v*100).toFixed(1)+'%':'—';
 let pos=0,playing=true,last=0,prior=-1,geometry=null,cache=document.createElement('canvas'),dirty=true;
 const z0=data[0].depth,z1=data[data.length-1].depth,dz=Math.max(z1-z0,1e-9);
@@ -35,7 +55,7 @@ const tracks=[
 function build(w,h,dpr){
  cache.width=cv.width;cache.height=cv.height;let c=cache.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
  let left=w<450?40:57,top=64,bot=h-19,strip=17,tw=(w-left-strip-8)/tracks.length,yy=z=>top+(z-z0)/dz*(bot-top);geometry={left,top,bot,tw,strip,yy,w};
- rect(c,0,0,w,h,'#e9eef3');label(c,'MD',5,22,'#3d5267',10,true);label(c,unit,5,36,'#3d5267',9);
+ rect(c,0,0,w,h,'#edf1ee');label(c,'MD',5,22,'#3d5267',10,true);label(c,unit,5,36,'#3d5267',9);
  tracks.forEach((t,j)=>{let x=left+j*tw,inner=tw-3,px=v=>x+clamp(t.map(v),0,1)*inner;
  rect(c,x,top,inner,bot-top,j%2?'#f5f7f9':'#ffffff');label(c,t.name,x+inner/2,18,t.keys[0][1],w<450?9:12,true,'center');label(c,t.unit,x+inner/2,33,'#40566a',9,false,'center');
  t.ticks.forEach((s,i)=>label(c,s,x+2+i*(inner-4)/2,51,'#41566b',w<450?7:9,false,i===0?'left':i===2?'right':'center'));
@@ -49,7 +69,7 @@ function build(w,h,dpr){
 }
 function drawLogs(d){let [w,h,dpr]=fit(cv);if(dirty||!geometry||geometry.w!==w)build(w,h,dpr);ctx.drawImage(cache,0,0,w,h);let g=geometry,y=g.yy(d.depth);line(ctx,g.left,y,g.left+g.tw*tracks.length+g.strip,y,'#005f62',2);rect(ctx,0,y-9,g.left-2,18,'#006c70');label(ctx,d.depth.toFixed(1),4,y+3,'#ffffff',10,true)}
 function grain(x,y,r){pctx.beginPath();for(let j=0;j<=8;j++){let a=j*Math.PI/4,rr=r*(.93+.09*Math.sin(j*13+x));let X=x+Math.cos(a)*rr,Y=y+Math.sin(a)*rr;if(j===0)pctx.moveTo(X,Y);else pctx.lineTo(X,Y)}pctx.closePath()}
-function drawPores(d,ts){let [w,h]=fit(pc),sw=finite(d.SW)?clamp(d.SW,0,1):null,ph=finite(d.PHI)?d.PHI:.18;let spacing=31,r=clamp(17-ph*13,10,16);rect(pctx,0,0,w,h,'#102538');let col=pal[d.zone]||'#657487';let hc=d.zone.includes('HC')||d.zone==='Gas-like indication';let color=hc?col:'#687c8b';
+function drawPores(d,ts){let [w,h]=fit(pc),sw=finite(d.SW)?clamp(d.SW,0,1):null,ph=finite(d.PHI)?d.PHI:.18;let spacing=31,r=clamp(17-ph*13,10,16);rect(pctx,0,0,w,h,'#102538');let col=({'Gas-like indication':'#50c7b0','HC indication':'#dcac62','HC / fluid unresolved':'#dcac62'})[d.zone]||'#657487';let hc=d.zone.includes('HC')||d.zone==='Gas-like indication';let color=hc?col:'#687c8b';
  if(sw!==null){for(let y=0;y<h;y+=5)for(let x=0;x<w;x+=5){let f=(Math.sin(x*.045+y*.07+Math.sin(ts*.0006)*.5)+Math.sin(x*.11-y*.045))/4+.5;rect(pctx,x,y,5,5,f<sw?'#326fa1':color+'b0')}}
  else rect(pctx,0,0,w,h,'#3d4b5b');
  for(let j=-1;j<h/spacing+1;j++)for(let i=-1;i<w/spacing+1;i++){let x=i*spacing+(j%2)*15+3*Math.sin(i*5+j*7),y=j*spacing+3*Math.cos(i*9+j*3);let g=pctx.createRadialGradient(x-5,y-5,0,x,y,r);g.addColorStop(0,'#baa98c');g.addColorStop(.7,'#817565');g.addColorStop(1,'#4b4745');grain(x,y,r);pctx.fillStyle=g;pctx.fill();pctx.strokeStyle='#c0b09655';pctx.lineWidth=.7;pctx.stroke()}
