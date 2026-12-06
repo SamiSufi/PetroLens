@@ -7,19 +7,34 @@ import streamlit.components.v1 as components
 from engine import ALIASES,demo,interpret,intervals
 st.set_page_config(page_title='PetroLens | Subsurface Intelligence',layout='wide',page_icon='◈')
 st.markdown('''<style>
+:root{--pl-base:#121a23;--pl-panel:#1c2835;--pl-card:#243343;--pl-border:#405265;--pl-text:#f4f7fa;--pl-muted:#c0cedc;--pl-accent:#63e4ce}
+[data-testid=stAppViewContainer]{background-color:var(--pl-base);background-image:radial-gradient(ellipse at 80% 0%,rgba(73,105,126,.14),transparent 55%),linear-gradient(180deg,#18232e 0%,#121a23 62%);color:var(--pl-text)}
+[data-testid=stMain]{background:transparent}
+[data-testid=stHeader]{background:rgba(18,26,35,.94);border-bottom:1px solid rgba(155,180,202,.12)}
+[data-testid=stSidebar]{background:linear-gradient(160deg,#273849 0%,#223243 52%,#1b2936 100%);border-right:1px solid #405265}
+[data-testid=stSidebar] [data-testid=stSidebarContent]{background:transparent}
 .block-container{max-width:1600px;padding-top:2.1rem;padding-bottom:2rem}
-[data-testid=stMetric]{border:1px solid #415264;border-radius:10px;padding:15px;background:#202e3d}
-[data-testid=stMetricLabel]{color:#c5d2df}
+[data-testid=stMetric]{border:1px solid var(--pl-border);border-radius:10px;padding:15px;background:linear-gradient(145deg,#293b4c,#202e3c);box-shadow:0 3px 12px rgba(0,0,0,.14)}
+[data-testid=stMetricLabel]{color:var(--pl-muted)}
+[data-testid=stMetricValue]{color:var(--pl-text);font-weight:650;font-variant-numeric:tabular-nums}
 h1,h2,h3{letter-spacing:-.025em}
-[data-testid=stMetricValue]{color:#f4f7fa;font-weight:650}
-[data-testid=stSidebar] [data-testid=stCaptionContainer], [data-testid=stCaptionContainer]{color:#c5d2df}
-[data-testid=stSidebar] label{color:#f4f7fa}
+[data-testid=stCaptionContainer],[data-testid=stCaptionContainer] p,[data-testid=stSidebar] [data-testid=stCaptionContainer] p{color:var(--pl-muted)!important;opacity:1!important}
+[data-testid=stSidebar] label{color:var(--pl-text)}
 [data-testid=stSidebar] [data-testid=stNumberInput] input{font-variant-numeric:tabular-nums}
-.pl-hero{border-bottom:1px solid #415264;padding:3px 0 20px;margin-bottom:10px}
-.pl-kicker{font:600 11px monospace;letter-spacing:.15em;color:#63e4ce}
-.pl-hero h1{font-size:2.5rem;margin:6px 0;color:#edf5ff;line-height:1.15}
-.pl-hero p{color:#c5d2df;max-width:800px;font-size:15px;line-height:1.5;margin:6px 0}
-</style><div class="pl-hero"><div class="pl-kicker">PETROLENS / INTERPRETATION STUDIO · V0.4</div><h1>See what the well logs reveal.</h1><p>Explore reservoir intervals, investigate possible hydrocarbons and follow the evidence from raw measurements to a transparent petrophysical interpretation.</p></div>''',unsafe_allow_html=True)
+[data-testid=stSidebar] [data-testid=stFileUploaderDropzone]{background:#15212c;border:1px dashed #64788b;border-radius:10px}
+[data-testid=stSidebar] [data-testid=stFileUploaderDropzone] small{color:var(--pl-muted)}
+[data-testid=stSidebar] [data-baseweb=input],[data-testid=stSidebar] [data-baseweb=select]>div{background:#15212c;border-color:#4c6175}
+[data-testid=stSidebar] [data-testid=stDownloadButton] button{background:#2e4254;border:1px solid #62778b;color:var(--pl-text);border-radius:8px}
+[data-testid=stSidebar] [data-testid=stDownloadButton] button:hover{border-color:var(--pl-accent);color:var(--pl-accent)}
+[data-testid=stExpander] details{background:var(--pl-panel);border-color:var(--pl-border);border-radius:9px}
+[data-testid=stTabs] [role=tablist]{border-bottom:1px solid var(--pl-border)}
+.pl-hero{position:relative;overflow:hidden;border:1px solid var(--pl-border);border-radius:12px;padding:23px 25px;margin-bottom:12px;background:radial-gradient(ellipse at 95% 0%,rgba(99,228,206,.08),transparent 48%),linear-gradient(115deg,#243443,#192632);box-shadow:0 4px 14px rgba(0,0,0,.12)}
+.pl-hero:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--pl-accent)}
+.pl-kicker{font:600 11px monospace;letter-spacing:.15em;color:var(--pl-accent)}
+.pl-hero h1{font-size:clamp(1.75rem,3vw,2.5rem);margin:6px 0;color:var(--pl-text);line-height:1.15}
+.pl-hero p{color:var(--pl-muted);max-width:800px;font-size:15px;line-height:1.5;margin:6px 0}
+@media(max-width:640px){.pl-hero{padding:17px 18px}}
+</style><div class="pl-hero"><div class="pl-kicker">PETROLENS / INTERPRETATION STUDIO · V0.5</div><h1>See what the well logs reveal.</h1><p>Explore reservoir intervals, investigate possible hydrocarbons and follow the evidence from raw measurements to a transparent petrophysical interpretation.</p></div>''',unsafe_allow_html=True)
 with st.sidebar:
     st.header('Project settings')
     upload=st.file_uploader('Upload well-log data',type=['las','csv','xlsx'])
