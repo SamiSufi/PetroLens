@@ -60,6 +60,33 @@ body.present .controls{padding:9px 16px}
 body.present .legend{padding:8px 16px}
 body.present header h2{font-size:clamp(18px,1.8vw,26px)}
 @media(max-width:760px){.headright{gap:5px;flex-wrap:wrap;justify-content:flex-end}.summary{grid-template-columns:repeat(2,minmax(0,1fr))}.summary strong{font-size:16px}body.present .workspace{grid-template-columns:1fr}body.present #logs{height:420px;flex:none}.source{font-size:10px}.brandmark{display:none}header{flex-wrap:wrap}}
+
+@media(min-width:761px) and (min-height:650px){
+body.present main{height:calc(100vh - 20px);min-height:0}
+body.present .workspace{flex:1 1 0;min-height:0}
+body.present .logs{min-height:0;overflow:hidden}
+body.present #logs{height:0;flex:1 1 0;min-height:0}
+body.present aside{min-height:0;overflow:auto}
+body.present .porebox{flex:1 1 0;min-height:155px}
+body.present #pore{height:0;flex:1 1 0;min-height:90px}
+body.present .summary,body.present header,body.present .legend,body.present .controls,body.present .footer{flex-shrink:0}
+}
+@media(min-width:761px) and (max-height:830px){
+body.present{padding:6px}
+body.present main{height:calc(100vh - 12px)}
+body.present header{padding:9px 16px}
+body.present .summary{padding:6px 12px}
+body.present .summary div{padding:6px 9px}
+body.present .summary strong{font-size:18px}
+body.present .legend{padding:6px 12px}
+body.present aside{padding:8px;gap:6px}
+body.present .status{padding:8px 10px}
+body.present .stats{gap:4px}
+body.present .stat{padding:6px 8px}
+body.present .evidence{padding:8px 10px}
+body.present .controls{padding:7px 12px}
+body.present .footer{font-size:10px;line-height:1.35}
+}
 </style></head><body><main>
 <header><div class="brandline"><div class="brandmark" aria-hidden="true">◈</div><div class="brandtext"><div class="eyebrow">PETROLENS / SUBSURFACE INTELLIGENCE</div><h2>Live well interpretation</h2><div class="source" id="source"></div></div></div><div class="headright"><div style="text-align:right"><small>MEASURED DEPTH</small><div class="depth" id="depth">—</div></div><button id="fullscreen" title="Enter or exit fullscreen (F)">⛶ Fullscreen</button></div></header>
 <div class="summary"><div><span>HC indication · sampled MD</span><strong id="sumHC">—</strong></div><div><span>Gas-like indication · sampled MD</span><strong id="sumGas">—</strong></div><div><span>Reservoir samples</span><strong id="sumReservoir">—</strong></div><div><span>QC / missing samples</span><strong id="sumQC">—</strong></div></div>
@@ -149,6 +176,7 @@ $('seek').oninput=e=>seekTo(Number(e.target.value));
 $('reset').onclick=()=>{pos=0;playing=true;$('play').textContent='Ⅱ Pause';$('jump').value=''};
 $('play').onclick=()=>{if(pos>=data.length-1){pos=0;playing=true}else playing=!playing;$('play').textContent=playing?'Ⅱ Pause':'▶ Play'};
 cv.onclick=e=>{if(!geometry)return;let z=z0+clamp((e.offsetY-geometry.top)/(geometry.bot-geometry.top),0,1)*dz;let best=0;for(let i=1;i<data.length;i++)if(Math.abs(data[i].depth-z)<Math.abs(data[best].depth-z))best=i;seekTo(best)};
-function tick(ts){if(last&&playing){pos+=Math.min((ts-last)/1000,.1)*(data.length-1)/Number($('speed').value);if(pos>=data.length-1){if($('loop').checked){pos=0;prior=-1}else{pos=data.length-1;pause()}}}last=ts;let i=Math.floor(pos),d=data[i];drawLogs(d);drawPores(d,ts);if(i!==prior){update(d);$('seek').value=i;prior=i}requestAnimationFrame(tick)}
+let poreFrame=-100;
+function tick(ts){if(last&&playing){pos+=Math.min((ts-last)/1000,.1)*(data.length-1)/Number($('speed').value);if(pos>=data.length-1){if($('loop').checked){pos=0;prior=-1}else{pos=data.length-1;pause()}}}last=ts;let i=Math.floor(pos),d=data[i];drawLogs(d);if(ts-poreFrame>=33||i!==prior){drawPores(d,ts);poreFrame=ts}if(i!==prior){update(d);$('seek').value=i;prior=i}requestAnimationFrame(tick)}
 requestAnimationFrame(tick);
 </script></body></html>
