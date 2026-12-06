@@ -82,7 +82,7 @@ function update(d){let col=pal[d.zone]||'#41566b';$('depth').textContent=fmt(d.d
  else if(d.zone==='Water-prone'){reason='Reservoir-quality rock meets the shale and porosity cutoffs, but calculated water saturation is above the configured threshold.';check='Check Rw, invasion, resistivity and saturation model assumptions.'}
  else if(d.zone==='Insufficient / QC'){reason='Missing or invalid inputs, or caliper deviation, prevent reliable interpretation.';check=d.BADHOLE?'Caliper deviation flagged. Review borehole conditions.':'Check missing curves and input units.'}
  else{reason='Shale fraction or density porosity fails the configured reservoir screening cutoffs.';check='Non-reservoir flag is conditional on matrix and cutoff assumptions.'}
- $('reason').textContent=reason;$('check').textContent=check;
+ $('reason').textContent=reason;if(d.REVIEW_FLAG){let warnings=[];if(d.SW_CUTOFF_SENSITIVE)warnings.push('Sw cutoff-sensitive');if(d.MODEL_DISAGREEMENT)warnings.push('models disagree');if(d.SW_OVER100)warnings.push('Sw exceeds physical limit');if(warnings.length)check='REVIEW: '+warnings.join(' · ')+'. '+check;}$('check').textContent=check;
 }
 let groups=[];for(let i=0;i<data.length;i++){let z=data[i].zone;if(!(z.includes('HC')||z==='Gas-like indication'))continue;if(i===0||data[i-1].zone!==z)groups.push(i)}
  groups.slice(0,150).forEach(i=>{let o=document.createElement('option');o.value=i;o.textContent=fmt(data[i].depth,1)+' '+unit+' · '+(data[i].zone==='Gas-like indication'?'Gas-like':'HC indication');$('jump').appendChild(o)});
